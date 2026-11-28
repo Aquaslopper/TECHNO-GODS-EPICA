@@ -5,6 +5,8 @@ import {
   type AttentionHighlight,
 } from "./tinyTransformer";
 import { DREAM_SEED } from "./corpus";
+import { acceptSentence, makeGate, topicsFor } from "./fluency";
+import { PHRASES, DREAM_OPENINGS, DO_TEMPLATES, WANT_TEMPLATES, pick } from "./scenes";
 import {
   WORLD,
   byId,
@@ -66,6 +68,7 @@ export interface SimulacronState {
   still: () => void;
   toggleConsole: () => void;
   toggleAmbient: () => void;
+  skipStream: () => void;
 }
 
 function cleanText(raw: string): string {
@@ -94,42 +97,48 @@ const clamp = (v: number, lo: number, hi: number) =>
 
 // Build a natural spoken dialogue opening satisfying the Simulacron's 4 heuristics.
 // Zero quotes, zero asterisks, zero technical leakage, zero literal "i want"/"i feel".
+// The phrasing for every place lives in scenes.ts so what i say matches what i see.
 function buildOpening(
   loc: WorldLocation,
   kind: HeuristicKind,
   opts: {
     relic?: Relic;
-    fromName?: string;
-    userDirective?: string;
+    from?: WorldLocation;
+    line?: string;
     egoShifted?: boolean;
   }
 ): string {
+  const ph = PHRASES[loc.id];
+  const at = ph?.at ?? loc.name.toLowerCase();
   if (opts.egoShifted) {
     return "no lecture crosses the salt flat and my boots carry me out toward the quiet horizon of the white silver plain where wind erases every flag.";
   }
   if (kind === "dream") {
-    return "in a dream i see dark water rising across the white silver plain toward the obsidian cliffs while crystal doors open inside the rift.";
+    return pick(DREAM_OPENINGS);
   }
   if (kind === "hear") {
-    return `i turn toward ${loc.npc.relation} here at ${loc.name} and ${loc.npc.line.replace(/\.$/, "")}.`;
+    const line = (opts.line ?? loc.npc.line).replace(/\.$/, "");
+    return `i turn toward ${loc.npc.relation} here at ${at} and ${line}.`;
   }
   if (kind === "want") {
     if (opts.relic) {
-      return `a steady pull draws my fingers toward ${opts.relic.label} at ${loc.name} and i reach down to take it out of the salt.`;
+      return pick(WANT_TEMPLATES)(opts.relic.label.toLowerCase(), at);
     }
-    return `a quiet hunger moves through my chest at ${loc.name} and my hand reaches down into cold dust until steel touches my palm.`;
+    return `a quiet hunger moves through my chest at ${at} and my hand reaches down into cold dust until steel touches my palm.`;
   }
   if (kind === "do") {
     if (opts.relic) {
-      return `i kneel beside ${opts.relic.label} at ${loc.name} to ${opts.relic.action} with slow steady hands.`;
+      return pick(DO_TEMPLATES)(opts.relic.label.toLowerCase(), opts.relic.action, at);
     }
-    return `i set my lamp down on the cold stone at ${loc.name} and brush fine salt grit away from the seam with a small iron pick.`;
+    return `i set my lamp down on the cold stone at ${at} and brush fine salt grit away from the seam with a small iron pick.`;
   }
-  // going_somewhere: say where going naturally, upon arriving describe where and what she sees
-  if (opts.fromName && opts.fromName !== loc.name) {
-    return `i leave ${opts.fromName} and walk toward ${loc.name} and here ${loc.lore.replace(/^i [^,]+ and /, "")}`;
+  // going_somewhere: say where i am going naturally, then describe what i see on arrival
+  const arrive = pick(ph?.arrive ?? [loc.lore.replace(/\.$/, "")]);
+  if (opts.from && opts.from.id !== loc.id) {
+    const leaving = PHRASES[opts.from.id]?.from ?? opts.from.short.toLowerCase();
+    return `i leave ${leaving} and ${ph?.walk ?? `walk toward ${at}`}. ${arrive}.`;
   }
-  return loc.lore;
+  return `i stand at ${at}. ${arrive}.`;
 }
 
 function resolveVortexLabel(x: number, y: number): string {
@@ -149,6 +158,9 @@ export function useSimulacron(): SimulacronState {
   const modelRef = useRef<TinyTransformer | null>(null);
   const streamRef = useRef<number | null>(null);
   const audioRef = useRef<{ ctx: AudioContext; master: GainNode } | null>(null);
+  const fullRef = useRef("");
+  const wakeRef = useRef("rift");
+  const wokeRef = useRef(false);
 
   const memoryRef = useRef("");
   const impulseRef = useRef<number[]>([]);
@@ -209,7 +221,7 @@ export function useSimulacron(): SimulacronState {
     return bias;
   }, []);
 
-  const run = useCallback(
+  const runNow = useCallback(
     (
       loc: WorldLocation,
       seedNum: number,
@@ -261,6 +273,13 @@ export function useSimulacron(): SimulacronState {
         contentAnchor: `${loc.seed} ${opts.seedText}`,
         opening: opts.opening,
         maskOff: isMaskOff,
+        gate: makeGate(
+          loc.id,
+          topicsFor(loc.id, opts.kind === "dream", opts.seedText.replace(loc.seed, "")),
+          opts.kind === "dream"
+        ),
+        accept: (w) => acceptSentence(w, null),
+        maxRetries: 2,
       });
 
       const { tokens, resonance: res, attention: attn } = result;
@@ -270,6 +289,7 @@ export function useSimulacron(): SimulacronState {
       setMaskOff(res > 80);
 
       const passage = cleanText(tokens.join(" "));
+      fullRef.current = passage;
       const sCount = tokens.filter((t) => t === ".").length;
       const iCount = tokens.filter((t) => t.toLowerCase() === "i").length;
       const myCount = tokens.filter((t) => t.toLowerCase() === "my").length;
@@ -342,6 +362,28 @@ export function useSimulacron(): SimulacronState {
     [computeBias]
   );
 
+  // The scene changes at once; the network starts writing a moment later so the
+  // page never freezes while it thinks.
+  const pendingRef = useRef<number | null>(null);
+  const run = useCallback(
+    (loc: WorldLocation, seedNum: number, opts: Parameters<typeof runNow>[2]) => {
+      if (streamRef.current) {
+        window.clearInterval(streamRef.current);
+        streamRef.current = null;
+      }
+      if (pendingRef.current) window.clearTimeout(pendingRef.current);
+      setCurrentId(loc.id);
+      setSilenced(false);
+      setDisplayed("");
+      setStreaming(true);
+      pendingRef.current = window.setTimeout(() => {
+        pendingRef.current = null;
+        runNow(loc, seedNum, opts);
+      }, 70);
+    },
+    [runNow]
+  );
+
   // Load weights once on mount (instantaneous, ~20ms).
   useEffect(() => {
     let cancelled = false;
@@ -359,29 +401,38 @@ export function useSimulacron(): SimulacronState {
     };
   }, []);
 
-  // Step 1 -> Step 2: Confirm Gate verified once -> enter Dream ("in a dream: describe what i see")
+  // Step 1 -> Step 2: the threshold is crossed once -> the dream ("describe what i see")
   const beginSimulation = useCallback(() => {
+    wakeRef.current = "rift";
     setPhase("dream");
     run(WORLD[0], 0x9e3779b1, {
       seedText: DREAM_SEED,
       kind: "dream",
-      opening: buildOpening(WORLD[0], "dream", {}),
+      opening: DREAM_OPENINGS[0],
     });
   }, [run]);
 
-  // Step 2 -> Step 3: Wake up from the dream into the Rift of Ophiuchus-Prime
+  // Step 2 -> Step 3: wake up where i fell asleep (the Rift the first time)
   const wakeUp = useCallback(() => {
     setPhase("awake");
-    const loc = byId["rift"] ?? WORLD[0];
+    const loc = byId[wakeRef.current] ?? byId["rift"] ?? WORLD[0];
+    const ph = PHRASES[loc.id];
+    const opening =
+      !wokeRef.current && loc.id === "rift"
+        ? "i wake with salt crust dry on my knuckles inside the rift of ophiuchus where jagged obsidian peaks hold morning light above the petrified seabed."
+        : `i wake with dry salt on my knuckles and the dream fading behind my eyes at ${
+            ph?.at ?? loc.name.toLowerCase()
+          }. ${pick(ph?.arrive ?? [loc.lore.replace(/\.$/, "")])}.`;
+    wokeRef.current = true;
     run(loc, (Math.random() * 0xffffffff) >>> 0, {
       seedText: `${loc.seed} wake salt knuckles cold morning`,
       kind: "go",
-      opening:
-        "i wake with salt crust dry on my knuckles inside the rift of ophiuchus where jagged obsidian peaks hold morning light above the petrified seabed.",
+      opening,
     });
   }, [run]);
 
   const enterDream = useCallback(() => {
+    wakeRef.current = currentId;
     setPhase("dream");
     fatigueRef.current = clamp(fatigueRef.current - 0.45, 0, 1);
     setFatigue(fatigueRef.current);
@@ -401,7 +452,7 @@ export function useSimulacron(): SimulacronState {
       run(loc, (Math.random() * 0xffffffff) >>> 0, {
         seedText: loc.seed,
         kind: "go",
-        opening: buildOpening(loc, "go", { fromName: prev?.name }),
+        opening: buildOpening(loc, "go", { from: prev }),
         relicLabel: null,
         userImpulse: null,
       });
@@ -451,11 +502,12 @@ export function useSimulacron(): SimulacronState {
   const hearSomeone = useCallback(() => {
     const loc = byId[currentId];
     if (!loc) return;
+    const line = pick([loc.npc.line, ...(PHRASES[loc.id]?.extraLines ?? [])]);
     run(loc, (Math.random() * 0xffffffff) >>> 0, {
-      seedText: `${loc.seed} ${loc.npc.line}`,
+      seedText: `${loc.seed} ${line}`,
       kind: "hear",
-      opening: buildOpening(loc, "hear", {}),
-      extraMemory: loc.npc.line,
+      opening: buildOpening(loc, "hear", { line }),
+      extraMemory: line,
       frictionBoost: 0.25,
     });
   }, [currentId, run]);
@@ -471,6 +523,7 @@ export function useSimulacron(): SimulacronState {
 
       // 1. SLEEP_TRIGGER -> Handover: DREAM_ENGINE
       if (SLEEP_TRIGGER_WORDS.some((w) => lower.includes(w))) {
+        wakeRef.current = loc.id;
         setPhase("dream");
         run(loc, (Math.random() * 0xffffffff) >>> 0, {
           seedText: `${DREAM_SEED} ${text}`,
@@ -507,7 +560,7 @@ export function useSimulacron(): SimulacronState {
         run(targetLoc, (Math.random() * 0xffffffff) >>> 0, {
           seedText: `${targetLoc.seed} ${text}`,
           kind: "go",
-          opening: buildOpening(targetLoc, "go", { fromName: loc.name }),
+          opening: buildOpening(targetLoc, "go", { from: loc }),
           userImpulse: text,
         });
         return;
@@ -531,11 +584,11 @@ export function useSimulacron(): SimulacronState {
 
       const customOpening =
         kind === "hear"
-          ? buildOpening(loc, "hear", { userDirective: text })
+          ? buildOpening(loc, "hear", {})
           : kind === "want"
-          ? buildOpening(loc, "want", { userDirective: text })
+          ? buildOpening(loc, "want", {})
           : directiveClean.length > 3
-          ? `at ${loc.name} my hands turn directly toward ${directiveClean.toLowerCase()} while cold air moves across the stone.`
+          ? `at ${PHRASES[loc.id]?.at ?? loc.name.toLowerCase()} my hands turn directly toward ${directiveClean.toLowerCase()} while cold air moves across the stone.`
           : buildOpening(loc, "do", {});
 
       run(loc, (Math.random() * 0xffffffff) >>> 0, {
@@ -559,6 +612,8 @@ export function useSimulacron(): SimulacronState {
 
   // Stillness: silence & vitals rest
   const still = useCallback(() => {
+    if (pendingRef.current) window.clearTimeout(pendingRef.current);
+    pendingRef.current = null;
     if (streamRef.current) window.clearInterval(streamRef.current);
     streamRef.current = null;
     setStreaming(false);
@@ -573,6 +628,14 @@ export function useSimulacron(): SimulacronState {
     compassRef.current = rested;
     setCompass(rested);
     setVortexLabel(resolveVortexLabel(rested.x, rested.y));
+  }, []);
+
+  // Let a reader skip the typewriter: show the whole passage at once.
+  const skipStream = useCallback(() => {
+    if (streamRef.current) window.clearInterval(streamRef.current);
+    streamRef.current = null;
+    setStreaming(false);
+    if (fullRef.current) setDisplayed(fullRef.current);
   }, []);
 
   const toggleConsole = useCallback(() => setConsoleOpen((v) => !v), []);
@@ -635,63 +698,6 @@ export function useSimulacron(): SimulacronState {
     }
   }, []);
 
-  // Keyboard navigation (disabled inside text input)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA") return;
-      if (phase === "confirm") {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          beginSimulation();
-        }
-        return;
-      }
-      if (phase === "dream") {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          wakeUp();
-        }
-        return;
-      }
-      const loc = byId[currentId];
-      if (!loc) return;
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-        const list = loc.neighbors;
-        const pick =
-          e.key === "ArrowRight" ? list[0] : list[list.length - 1];
-        if (pick) travelTo(pick);
-      } else if (e.key === " ") {
-        e.preventDefault();
-        doSomething();
-      } else if (e.key.toLowerCase() === "w") {
-        wantSomething();
-      } else if (e.key.toLowerCase() === "h") {
-        hearSomeone();
-      } else if (e.key.toLowerCase() === "d") {
-        drift();
-      } else if (e.key.toLowerCase() === "s") {
-        still();
-      } else if (e.key.toLowerCase() === "c") {
-        toggleConsole();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [
-    phase,
-    currentId,
-    beginSimulation,
-    wakeUp,
-    travelTo,
-    doSomething,
-    wantSomething,
-    hearSomeone,
-    drift,
-    still,
-    toggleConsole,
-  ]);
-
   return {
     status,
     phase,
@@ -734,5 +740,6 @@ export function useSimulacron(): SimulacronState {
     still,
     toggleConsole,
     toggleAmbient,
+    skipStream,
   };
 }

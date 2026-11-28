@@ -33,6 +33,15 @@ export interface GenerateOptions {
   opening?: string;
   /** MASK_OFF unlocks fuller expression when interaction resonance > 0.8. */
   maskOff?: boolean;
+  /**
+   * Sentence gate. When it returns false the network rolls back to the start
+   * of that sentence and writes it again (nothing is edited, only re-rolled).
+   */
+  accept?: (words: string[]) => boolean;
+  /** Re-rolls allowed per sentence before the last attempt is kept. */
+  maxRetries?: number;
+  /** Grounded continuation: allowed next words for the sentence so far, best set first. */
+  gate?: (sentenceSoFar: string[]) => Set<string>[];
 }
 
 export interface AttentionHighlight {
@@ -215,7 +224,7 @@ export class TinyTransformer {
 
   generate(seed: string, opts: GenerateOptions = {}): GenerateResult {
     const rng = mulberry32(opts.seed ?? 123456789);
-    const maxTokens = opts.maxTokens ?? 220;
+    const maxTokens = opts.maxTokens ?? (opts.accept ? 420 : 220);
     const maxSentences = Math.min(16, opts.maxSentences ?? 16);
     const targetSentences = Math.min(
       maxSentences,
@@ -280,6 +289,25 @@ export class TinyTransformer {
 
     // Track which anchor words the transformer's attention focused on.
     const attnTotals = new Map<string, { sum: number; n: number }>();
+
+    // Sentence-level rejection sampling: remember the state at each sentence start.
+    const accept = opts.accept;
+    const maxRetries = opts.maxRetries ?? 4;
+    let retries = 0;
+    const snap = () => ({
+      ctx: ctx.slice(),
+      outLen: out.length,
+      gc: { ...globalCounts },
+      tri: new Set(usedTrigrams),
+      countI,
+      countMy,
+      sentences,
+      voidRefCount,
+      prevIdx,
+      lastIdx,
+    });
+    let saved = snap();
+    let sentStart = out.length;
 
     for (let step = 0; step < maxTokens && sentences < targetSentences; step++) {
       const { probs, attn } = this.model.step(ctx);
@@ -427,9 +455,32 @@ export class TinyTransformer {
       }
       if (!cand.length) break;
 
-      let r = rng() * cSum;
-      let pick = cand[0].j;
-      for (const c of cand) {
+      // Grounded continuation: keep only candidates the books' pools continue with.
+      let pickFrom = cand;
+      if (opts.gate) {
+        for (const allowed of opts.gate(out.slice(sentStart))) {
+          const filtered = cand.filter((c) =>
+            allowed.has(c.j === this.eosIdx ? "." : this.vocab[c.j])
+          );
+          if (filtered.length) {
+            pickFrom = filtered;
+            break;
+          }
+          const wide: { j: number; p: number }[] = [];
+          for (const w of allowed) {
+            const j = w === "." ? this.periodIdx : this.word2idx[w];
+            if (j !== undefined && pArr[j] > 0) wide.push({ j, p: pArr[j] });
+          }
+          if (wide.length) {
+            pickFrom = wide;
+            break;
+          }
+        }
+      }
+      const pickSum = pickFrom.reduce((a, c) => a + c.p, 0) || cSum;
+      let r = rng() * pickSum;
+      let pick = pickFrom[0].j;
+      for (const c of pickFrom) {
         r -= c.p;
         if (r <= 0) {
           pick = c.j;
@@ -446,6 +497,25 @@ export class TinyTransformer {
         sincePeriod = 0;
         prevIdx = lastIdx;
         lastIdx = this.periodIdx;
+        if (accept && retries < maxRetries && !accept(out.slice(sentStart, out.length - 1))) {
+          // roll back to the start of this sentence and let the network try again
+          retries++;
+          ctx = saved.ctx.slice();
+          out.length = saved.outLen;
+          for (const k of Object.keys(globalCounts)) delete globalCounts[Number(k)];
+          Object.assign(globalCounts, saved.gc);
+          usedTrigrams.clear();
+          saved.tri.forEach((x) => usedTrigrams.add(x));
+          countI = saved.countI;
+          countMy = saved.countMy;
+          sentences = saved.sentences;
+          voidRefCount = saved.voidRefCount;
+          prevIdx = saved.prevIdx;
+          lastIdx = saved.lastIdx;
+          sincePeriod = 0;
+          localRecency.clear();
+          continue;
+        }
         // Full_Stop == Local_Purge ⊕ Context_Bridge:
         // purge local recency, bridge trailing context + anchor tokens + "."
         localRecency.clear();
@@ -456,6 +526,9 @@ export class TinyTransformer {
           ...anchorIds.slice(-7),
           this.periodIdx,
         ].slice(-ctxLen);
+        saved = snap();
+        sentStart = out.length;
+        retries = 0;
         continue;
       }
 

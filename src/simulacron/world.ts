@@ -6,7 +6,8 @@ export type LocationKind =
   | "gate"
   | "tomb"
   | "field"
-  | "basin";
+  | "basin"
+  | "tree";
 
 // HEARING_SOMEONE: a voice she hears. Never quoted; absorbed into her own
 // first-person dialogue without quotation marks or "they said".
@@ -169,7 +170,7 @@ export const WORLD: WorldLocation[] = [
     kind: "settlement",
     x: 0.78,
     y: 0.28,
-    neighbors: ["rift", "plain", "tombs", "basin"],
+    neighbors: ["rift", "plain", "tombs", "basin", "tree"],
     seed: "khersitorn grey torc lowlives laborers iron smoke fire shore",
     lore:
       "khersitorn smolders under a pale sky where grey torced laborers and a handful of free lowlives mend iron tools beside the salt.",
@@ -201,7 +202,7 @@ export const WORLD: WorldLocation[] = [
         seed: "city of poets silenus pages ink stone shrike memory",
       },
     ],
-    book: 0,
+    book: 1,
     loreIds: ["lowlives", "torcs", "city-of-poets", "rift-convergence"],
   },
   {
@@ -212,7 +213,7 @@ export const WORLD: WorldLocation[] = [
     kind: "tomb",
     x: 0.49,
     y: 0.16,
-    neighbors: ["rift", "cliff", "khersitorn"],
+    neighbors: ["rift", "cliff", "khersitorn", "tree"],
     seed: "time tombs sphinx jade crystal monolith shrike anti entropic rachel",
     lore:
       "inside the valley the sphinx and the crystal monolith breathe cold anti entropic tides backward through the rock while the shrike moves between pulses.",
@@ -358,6 +359,49 @@ export const WORLD: WorldLocation[] = [
     book: 0,
     loreIds: ["metapsychic-rebellion", "cruciform", "hegemony-ousters"],
   },
+  {
+    id: "tree",
+    name: "The Tree of Pain",
+    short: "Tree of Pain",
+    subtitle: "the shrike · chrome thorns · the iron tree",
+    kind: "tree",
+    x: 0.72,
+    y: 0.07,
+    neighbors: ["tombs", "khersitorn"],
+    seed: "shrike tree of pain chrome thorns blades red eyes sunset victims iron steel fear",
+    lore:
+      "i stand below the tree of pain where the shrike waits unmoving among chrome thorns and the red sun sinks behind the ruins.",
+    accent: "#d4665a",
+    climate: "red dusk · ringing metal",
+    npc: {
+      name: "the thorns ringing in the wind",
+      relation: "the thorns of the iron tree ringing in the wind",
+      line:
+        "the thorns ring like struck glass and say the tree is hungry only when the tombs begin to open and the shrike never needs to move.",
+    },
+    relics: [
+      {
+        id: "shrike-still",
+        label: "the Shrike standing still",
+        action: "hold my breath and stand motionless before the chrome shape",
+        seed: "shrike chrome blades red eyes still fear cold",
+      },
+      {
+        id: "iron-tree",
+        label: "the iron tree",
+        action: "look up into the thorns where victims hang living",
+        seed: "tree of pain thorns victims iron steel metal blades",
+      },
+      {
+        id: "thorn-shard",
+        label: "a fallen chrome thorn",
+        action: "lift one long bright thorn from the black rock and turn it in the light",
+        seed: "chrome thorn blade steel razor light",
+      },
+    ],
+    book: 2,
+    loreIds: ["shrike", "pilgrims", "time-tombs"],
+  },
 ];
 
 export const byId: Record<string, WorldLocation> = Object.fromEntries(
@@ -383,6 +427,7 @@ export const MODE_BY_LOCATION: Record<string, string> = {
   gate: "manifold",
   basin: "stillness",
   taufield: "ego",
+  tree: "manifold",
 };
 
 // The 9 chains of the [DYNAMIC_ENTROPY_VORTEX] from Left (Weak) -> Right (Strong).

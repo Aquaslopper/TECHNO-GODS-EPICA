@@ -246,7 +246,8 @@ export function forward(
   ids: Int32Array,
   targets?: Int32Array,
   dropout = 0,
-  dropRnd?: () => number
+  dropRnd?: () => number,
+  lastOnly = false // inference: only the final position needs output logits
 ): { cache: ForwardCache; loss: number } {
   const { d, d2, vocab: V, nLayers, nHeads } = cfg;
   const L = ids.length;
@@ -354,7 +355,7 @@ export function forward(
   const probs = new Float64Array(L * V);
   let loss = 0;
   const rowLogits = new Float64Array(V);
-  for (let i = 0; i < L; i++) {
+  for (let i = lastOnly ? L - 1 : 0; i < L; i++) {
     const ho = i * d;
     let maxL = -Infinity;
     for (let v = 0; v < V; v++) {
@@ -906,7 +907,7 @@ export class NeuralTransformer {
     let ids = context.slice(-C);
     if (ids.length === 0) ids = [this.word2idx["<bos>"] ?? 1];
     const idsArr = Int32Array.from(ids);
-    const { cache } = forward(this.params, this.cfg, idsArr);
+    const { cache } = forward(this.params, this.cfg, idsArr, undefined, 0, undefined, true);
     const V = this.cfg.vocab;
     const L = ids.length;
     const last = (L - 1) * V;
