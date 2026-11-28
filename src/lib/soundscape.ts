@@ -335,15 +335,17 @@ export class Soundscape {
     };
 
     // pad: eight slightly detuned saws in four voices, softened by a drifting low-pass
-    this.padLP = this.filter("lowpass", 1200, 0.4);
-    this.lfo(0.045, 320, this.padLP.frequency);
+    this.padLP = this.filter("lowpass", 400, 0.4);
+    // Keep the pad's filter drift gentle: a wide sweep can make the chord sound
+    // like a conspicuous rising-and-falling synth instead of a steady bed.
+    this.lfo(0.012, 80, this.padLP.frequency);
     const bus = this.gain(0.1);
     for (let v = 0; v < 4; v++) {
       for (const det of [-7, 7]) {
         const o = ctx.createOscillator();
         o.type = v === 3 ? "triangle" : "sawtooth";
-        o.detune.value = det + rnd(-2, 2);
-        o.frequency.value = 220;
+        o.detune.value = det + rnd(-1, 1);
+        o.frequency.value = 100;
         o.connect(bus);
         o.start();
         this.padOsc.push(o);
@@ -351,13 +353,15 @@ export class Soundscape {
     }
     bus.connect(this.padLP);
     this.padLP.connect(this.lv.pad);
-    this.lfo(0.06, 0.12, this.lv.pad.gain);
+    // Do not apply an unipolar LFO directly to the layer gain. AudioParam gain
+    // cannot go below zero, so the negative half-cycle gets clipped and makes
+    // an audible, uneven volume wobble.
     this.route(this.lv.pad, 0.9, 0.55, 0);
 
     // wind: gusting brown noise through a wandering band, plus a thin whistle
     {
       const bp = this.filter("bandpass", 380, 0.8);
-      const gust = this.gain(0.6);
+      const gust = this.gain(0.3);
       this.loop(this.noise("brown", 7)).connect(bp);
       bp.connect(gust);
       gust.connect(this.lv.wind);
