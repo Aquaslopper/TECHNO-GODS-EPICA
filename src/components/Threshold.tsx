@@ -2,11 +2,22 @@ import { useEffect, useState } from "react";
 import { PLATE_BY_ID, type PlateId } from "../art";
 import { CONFIRMATION } from "../simulacron/world";
 import { cn } from "../lib/cn";
+import { IconSound } from "./icons";
 
 const SLIDES: PlateId[] = ["rift", "tombs", "tree", "basin", "plain", "gate", "dream", "khersitorn"];
 
 /** The first thing anyone sees: two books, one dream, one door. */
-export default function Threshold({ onEnter, onMachine }: { onEnter: () => void; onMachine: () => void }) {
+export default function Threshold({
+  onEnter,
+  onMachine,
+  soundOn,
+  onSound,
+}: {
+  onEnter: () => void;
+  onMachine: () => void;
+  soundOn: boolean;
+  onSound: () => void;
+}) {
   const [slide, setSlide] = useState(0);
   const [ticks, setTicks] = useState(0);
 
@@ -125,12 +136,25 @@ export default function Threshold({ onEnter, onMachine }: { onEnter: () => void;
 
         <div className="relative flex flex-wrap items-center justify-between gap-3 px-5 pb-4 font-mono text-[10px] tracking-[0.12em] text-white/30">
           <span>Simulacron Ω = lim(n→∞) ∇ × [Ψ(n) ⊗ Φ(n)]</span>
-          <button
-            onClick={onMachine}
-            className="uppercase tracking-[0.22em] text-white/40 underline-offset-4 transition hover:text-white/80 hover:underline"
-          >
-            look under the hood · Ω
-          </button>
+          <div className="flex items-center gap-5">
+            <button
+              onClick={onSound}
+              title="The dream has a soundscape. Click to hear it now, or to turn it off."
+              className={cn(
+                "flex items-center gap-2 uppercase tracking-[0.22em] transition hover:text-white/90",
+                soundOn ? "text-gold/80" : "text-white/40"
+              )}
+            >
+              <IconSound on={soundOn} />
+              sound {soundOn ? "on" : "off"}
+            </button>
+            <button
+              onClick={onMachine}
+              className="uppercase tracking-[0.22em] text-white/40 underline-offset-4 transition hover:text-white/80 hover:underline"
+            >
+              look under the hood · Ω
+            </button>
+          </div>
         </div>
       </div>
     </div>

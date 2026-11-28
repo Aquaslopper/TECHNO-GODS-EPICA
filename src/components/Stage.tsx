@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Relic, WorldLocation } from "../simulacron/world";
-import { PLATE_BY_ID, STAGE, type PlateId, type StageConfig } from "../art";
+import { PLATE_BY_ID, STAGE, type StageConfig } from "../art";
+import { placeExits, type Edge } from "../lib/exits";
 import Particles from "./Particles";
 import { cn } from "../lib/cn";
 
@@ -9,13 +10,22 @@ interface Props {
   foundRelics: Set<string>;
   heard: boolean;
   revealed: boolean;
-  apparition: PlateId | null;
   busy: boolean;
+  neighbors: WorldLocation[];
+  visited: Set<string>;
   onRelic: (r: Relic) => void;
   onHear: () => void;
+  onGo: (id: string) => void;
   topbar: ReactNode;
   footer: ReactNode;
 }
+
+const LABEL_SIDE: Record<Edge, string> = {
+  left: "left-full ml-3 top-1/2 -translate-y-1/2",
+  right: "right-full mr-3 top-1/2 -translate-y-1/2",
+  top: "top-full mt-2 left-1/2 -translate-x-1/2",
+  bottom: "bottom-full mb-2 left-1/2 -translate-x-1/2",
+};
 
 interface Geo {
   left: number;
@@ -49,10 +59,12 @@ export default function Stage({
   foundRelics,
   heard,
   revealed,
-  apparition,
   busy,
+  neighbors,
+  visited,
   onRelic,
   onHear,
+  onGo,
   topbar,
   footer,
 }: Props) {
@@ -83,12 +95,6 @@ export default function Stage({
     return () => window.clearTimeout(t);
   }, [loc.id]);
 
-  // ── apparitions: the words conjure other plates over the scene ──
-  const [ghost, setGhost] = useState<PlateId | null>(null);
-  useEffect(() => {
-    if (apparition) setGhost(apparition);
-  }, [apparition]);
-
   // ── pointer parallax ──
   const onMove = (e: React.PointerEvent) => {
     const el = parallaxRef.current;
@@ -101,6 +107,17 @@ export default function Stage({
   };
 
   const topGeo = size.w ? geometry(size.w, size.h, PLATE_BY_ID[cfg.plate].aspect, focusOf(cfg)) : null;
+
+  // paths: every neighbouring place is an exit marker on the edge of the picture
+  const exits = useMemo(
+    () =>
+      placeExits(loc, neighbors, size.w, size.h).flatMap((spot) => {
+        const n = neighbors.find((x) => x.id === spot.id);
+        return n ? [{ n, spot }] : [];
+      }),
+    [loc, neighbors, size.w, size.h]
+  );
+  const compact = size.h < 400 || size.w < 560;
 
   const hotspots = [
     ...loc.relics
@@ -247,27 +264,6 @@ export default function Stage({
         </div>
       </div>
 
-      {/* apparitions: other plates bleeding through the words */}
-      <div
-        className="pointer-events-none absolute inset-0 transition-opacity duration-[2200ms]"
-        style={{ opacity: apparition && apparition !== cfg.plate ? 0.34 : 0 }}
-      >
-        {ghost && (
-          <img
-            key={ghost}
-            src={PLATE_BY_ID[ghost].src}
-            alt=""
-            className="h-full w-full object-cover"
-            style={{
-              mixBlendMode: "screen",
-              filter: "blur(2px) saturate(1.2)",
-              WebkitMaskImage: "radial-gradient(75% 70% at 50% 45%, #000 20%, transparent 100%)",
-              maskImage: "radial-gradient(75% 70% at 50% 45%, #000 20%, transparent 100%)",
-            }}
-          />
-        )}
-      </div>
-
       {/* time-tide breathing for the anti-entropic places */}
       {cfg.tide && (
         <div
@@ -293,6 +289,77 @@ export default function Stage({
         style={{ boxShadow: "inset 0 0 180px 30px rgba(0,0,0,0.6)" }}
       />
       <div className="grain pointer-events-none absolute inset-0" />
+
+      {/* paths: the ways out are part of the painting, like every other mark on it */}
+      <div key={`exits-${loc.id}`} className="animate-fade absolute inset-0 z-20 pointer-events-none">
+        {exits.map(({ n, spot }) => {
+          const seen = visited.has(n.id);
+          const thumb = PLATE_BY_ID[STAGE[n.id].plate];
+          const dx = Math.cos(spot.angle);
+          const dy = Math.sin(spot.angle);
+          return (
+            <button
+              key={n.id}
+              onClick={() => onGo(n.id)}
+              aria-label={`Walk to ${n.name}`}
+              title={seen ? n.name : `${n.name} — not yet seen`}
+              className="group pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 outline-none"
+              style={{ left: spot.x, top: spot.y }}
+            >
+              <span className={cn("relative flex items-center justify-center", compact ? "h-10 w-10" : "h-12 w-12")}>
+                {!seen && <span className="hotspot-pulse absolute inset-0 rounded-full border border-gold/70" />}
+                <span
+                  className={cn(
+                    "relative overflow-hidden rounded-full border-2 border-white/75 bg-black shadow-[0_0_22px_rgba(255,255,255,0.3)] transition duration-300 group-hover:scale-110 group-hover:border-gold group-focus-visible:scale-110 group-focus-visible:border-gold",
+                    compact ? "h-9 w-9" : "h-11 w-11"
+                  )}
+                >
+                  <img
+                    src={thumb.src}
+                    alt=""
+                    draggable={false}
+                    className={cn(
+                      "h-full w-full object-cover transition duration-500",
+                      seen ? "" : "scale-125 blur-[2px] brightness-[0.5] grayscale"
+                    )}
+                  />
+                </span>
+                {/* the arrow points the way the place lies */}
+                <span
+                  className="absolute left-1/2 top-1/2 flex h-5 w-5 items-center justify-center rounded-full border border-white/60 bg-black/80 text-white transition group-hover:border-gold group-hover:text-gold"
+                  style={{
+                    transform: `translate(-50%, -50%) translate(${(dx * (compact ? 25 : 30)).toFixed(1)}px, ${(
+                      dy * (compact ? 25 : 30)
+                    ).toFixed(1)}px)`,
+                  }}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-3 w-3"
+                    style={{ transform: `rotate(${spot.angle}rad)` }}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </svg>
+                </span>
+                <span
+                  className={cn(
+                    "pointer-events-none absolute w-max max-w-[11rem] rounded-full border border-white/15 bg-black/60 px-2.5 py-0.5 text-center font-prose italic leading-tight text-bone/90 shadow-lg backdrop-blur-sm transition group-hover:border-white/40 group-hover:text-white",
+                    compact ? "text-[13px]" : "text-[15px]",
+                    LABEL_SIDE[spot.edge]
+                  )}
+                >
+                  {n.short}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
 
       <div className="absolute inset-x-0 top-0 z-30">{topbar}</div>
       <div className="absolute inset-x-0 bottom-0 z-30">{footer}</div>

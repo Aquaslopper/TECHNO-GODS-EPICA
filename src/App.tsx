@@ -3,8 +3,8 @@ import { useSimulacron } from "./simulacron/useSimulacron";
 import { useJourney } from "./simulacron/useJourney";
 import { CHAPTERS, chapterDone } from "./simulacron/chapters";
 import { LORE, byId } from "./simulacron/world";
-import { PLATE_BY_ID, lastScene } from "./art";
-import { useDwell } from "./lib/useDwell";
+import { PLATE_BY_ID } from "./art";
+import { neighborInDirection } from "./lib/exits";
 import Stage from "./components/Stage";
 import Page from "./components/Page";
 import Narration from "./components/Narration";
@@ -16,7 +16,7 @@ import Plates from "./components/Plates";
 import Codex from "./components/Codex";
 import Satchel from "./components/Satchel";
 import Journal from "./components/Journal";
-import { PathsBar, TopBar } from "./components/Hud";
+import { PlaceBar, TopBar } from "./components/Hud";
 import { cn } from "./lib/cn";
 
 type Panel = null | "atlas" | "plates" | "codex" | "satchel" | "journal";
@@ -45,13 +45,6 @@ export default function App() {
   const visited = useMemo(() => new Set(J.journey.visited), [J.journey.visited]);
   const foundRelics = useMemo(() => new Set(J.journey.relics), [J.journey.relics]);
 
-  // the latest place named in the words bleeds faintly into the scene, slowly
-  const rawApparition = useMemo(
-    () => (s.phase === "awake" && s.heuristic !== "dream" ? lastScene(s.displayed, 200) : null),
-    [s.displayed, s.phase, s.heuristic]
-  );
-  const apparition = useDwell(rawApparition, 4500);
-
   // the objective the journey points to
   const now = useMemo(() => {
     const view = { j: J.journey, items: J.items };
@@ -74,8 +67,14 @@ export default function App() {
     setReadOpen(true);
   }, [s.passageKey]);
 
-  // toasts fade on their own
+  // toasts fade on their own; finding something is heard
   const { toast, dismissToast } = J;
+  const toastId = toast?.id;
+  const cue = s.cue;
+  useEffect(() => {
+    if (toastId !== undefined) cue("found");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toastId]);
   useEffect(() => {
     if (!toast) return;
     const t = window.setTimeout(dismissToast, 7000);
@@ -118,6 +117,20 @@ export default function App() {
         case "j": setPanel("journal"); break;
         case "f": setImmersive((v) => !v); break;
         case "o": s.toggleConsole(); break;
+        case "arrowleft":
+        case "arrowright":
+        case "arrowup":
+        case "arrowdown": {
+          if (tag === "BUTTON") break;
+          const cur = byId[s.currentId];
+          const dir = e.key as "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
+          const to = neighborInDirection(cur, cur.neighbors.map((id) => byId[id]).filter(Boolean), dir);
+          if (to) {
+            e.preventDefault();
+            s.travelTo(to.id);
+          }
+          break;
+        }
         case " ":
           if (s.streaming && tag !== "BUTTON") {
             e.preventDefault();
@@ -137,7 +150,7 @@ export default function App() {
   if (s.phase === "confirm") {
     return (
       <>
-        <Threshold onEnter={s.beginSimulation} onMachine={s.toggleConsole} />
+        <Threshold onEnter={s.beginSimulation} onMachine={s.toggleConsole} soundOn={s.ambientOn} onSound={s.toggleAmbient} />
         {machine}
       </>
     );
@@ -156,6 +169,9 @@ export default function App() {
   const neighbors = loc.neighbors.map((id) => byId[id]).filter(Boolean);
   const revealed = J.journey.revealed.includes(loc.id);
   const heardHere = J.journey.heard.includes(loc.id);
+  const hiddenRelic = loc.relics.find((r) => r.secret);
+  const hiddenShown = !!hiddenRelic && (revealed || foundRelics.has(hiddenRelic.id));
+  const placeRelics = loc.relics.filter((r) => !r.secret || hiddenShown);
 
   return (
     <div className="flex h-full w-full flex-col bg-ink lg:flex-row">
@@ -165,10 +181,12 @@ export default function App() {
           foundRelics={foundRelics}
           heard={heardHere}
           revealed={revealed}
-          apparition={apparition}
           busy={false}
+          neighbors={neighbors}
+          visited={visited}
           onRelic={s.inspectRelic}
           onHear={s.hearSomeone}
+          onGo={s.travelTo}
           topbar={
             <TopBar
               platesFound={J.plates.size}
@@ -187,12 +205,23 @@ export default function App() {
               onMachine={s.toggleConsole}
             />
           }
-          footer={<PathsBar loc={loc} neighbors={neighbors} visited={visited} onGo={s.travelTo} />}
+          footer={
+            <PlaceBar
+              loc={loc}
+              relics={placeRelics}
+              foundRelics={foundRelics}
+              heard={heardHere}
+              hiddenWaiting={!!hiddenRelic && !hiddenShown}
+              onRelic={s.inspectRelic}
+              onHear={s.hearSomeone}
+              onStill={s.still}
+            />
+          }
         />
 
         {/* immersive: the words float over the painting instead of beside it */}
         {immersive && readOpen && (s.displayed || s.silenced) && (
-          <div className="animate-rise absolute bottom-[5.5rem] left-1/2 z-30 w-[min(94%,760px)] -translate-x-1/2 rounded-2xl border border-white/15 bg-black/70 p-4 shadow-2xl backdrop-blur-md sm:p-5">
+          <div className="animate-rise absolute bottom-[6.5rem] left-1/2 z-30 w-[min(94%,760px)] -translate-x-1/2 rounded-2xl border border-white/15 bg-black/70 p-4 shadow-2xl backdrop-blur-md sm:p-5">
             <button
               onClick={() => setReadOpen(false)}
               className="absolute right-3 top-3 font-mono text-[10px] uppercase tracking-[0.2em] text-white/35 transition hover:text-white/80"
@@ -207,7 +236,7 @@ export default function App() {
         {immersive && !readOpen && (
           <button
             onClick={() => setReadOpen(true)}
-            className="absolute bottom-[5.5rem] left-1/2 z-30 -translate-x-1/2 rounded-full border border-white/15 bg-black/60 px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-white/60 backdrop-blur-md transition hover:text-white"
+            className="absolute bottom-[6.5rem] left-1/2 z-30 -translate-x-1/2 rounded-full border border-white/15 bg-black/60 px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-white/60 backdrop-blur-md transition hover:text-white"
           >
             read ›
           </button>
@@ -245,15 +274,7 @@ export default function App() {
 
       {!immersive && (
         <div className="min-h-0 flex-1 lg:w-[min(33vw,500px)] lg:min-w-[400px] lg:flex-none">
-          <Page
-            s={s}
-            foundRelics={foundRelics}
-            heard={heardHere}
-            revealed={revealed}
-            now={now}
-            onRelic={s.inspectRelic}
-            onJournal={() => setPanel("journal")}
-          />
+          <Page s={s} revealed={revealed} now={now} onJournal={() => setPanel("journal")} />
         </div>
       )}
 

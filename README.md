@@ -16,7 +16,7 @@ The machine itself is still there, under the **Ω** button.
 |---|---|
 | **Cross the threshold** | The eight confirmations of `Simulacron.md` are verified, then the dream begins. The dream paints itself: whichever place the words name last becomes the picture, and each picture is given time to be looked at. |
 | **Wake** | You wake in the Rift. Click the glowing marks in the paintings to examine things or listen to voices. |
-| **Walk** | Nineteen places, joined by paths along the bottom of the painting. The **Atlas** only shows what you have walked, and the paths leading off from it. |
+| **Walk** | Nineteen places, joined by paths that are marks on the painting itself: each neighbouring place is a round marker on the edge of the picture, in the direction it lies (arrow keys work too). The **Atlas** only shows what you have walked, and the paths leading off from it. |
 | **Find** | Every relic gives up one thing the first time it is examined (**Satchel**, 84 items). Four sets can be completed: *The Three Torcs*, *The Six Tombs*, *The Seven Pilgrims*, *Group Green*. |
 | **Be still** | Every place hides one mark that only appears when you stop. It shows as a gold star on the painting. The rarest finds are hidden this way. |
 | **Collect** | Each place is painted once, the first time you stand in it (**Plates**, 20). Walking, examining and listening write fragments of both books into the **Codex** (104). |
@@ -26,8 +26,12 @@ The machine itself is still there, under the **Ω** button.
 
 Progress is saved in the browser.
 
-Keys: `E` examine · `R` reach · `L` listen · `W` wander · `S` be still · `Z` sleep ·
+Keys: `←` `↑` `→` `↓` walk the way that arrow points · `E` examine · `R` reach · `L` listen · `W` wander · `S` be still · `Z` sleep ·
 `M` atlas · `P` plates · `K` codex · `I` satchel · `J` journal · `F` immerse · `O` under the hood · `Space` skip the typewriter
+
+## Sound
+
+There are no audio files. The soundscape is synthesised live (`src/lib/soundscape.ts`): a warm pad in the mood of each place, wind, water, a roaring rapid, fire, drips, birds and electric crackle that fade in and out as you walk, a sparse bell or plucked melody through echo and a long room, and short cues for what you do (footsteps, a chime when you examine, a murmur when you listen, a swell when you dream, a flourish when you find something). Sound starts when you cross the threshold and is remembered; the speaker button turns it off.
 
 ## The world
 
@@ -78,7 +82,8 @@ on-topic, and **none of them edits the text**:
 1. **Grounded gate.** At each word the network's own ranked candidates are filtered to continuations found in
    the pool of the place it is in (then any pool). A passage cannot open two sentences the same way.
 2. **Sentence re-roll.** A sentence that leaves its place is rolled back to its first word and written again.
-3. **Stop, don't leak.** If the re-rolls are spent, the failing sentence is dropped and the passage ends there.
+3. **Variety.** Every passage picks its own length (sometimes two sentences, sometimes six), and the engine remembers what it has just said: a sentence that repeats a recent one, or opens the way a recent one did, is re-rolled. A place keeps to its own pool unless the relic you examined points at exactly one neighbour.
+4. **Stop, don't leak.** If the re-rolls are spent, the failing sentence is dropped and the passage ends there.
 
 The grammar words (the, a, of, in …) are exempt from the 0.20 token-repetition cap; they are the sentence, not
 repetition.

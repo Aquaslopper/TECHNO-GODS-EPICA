@@ -5,6 +5,7 @@ import { proseify } from "../lib/prose";
 import Particles from "./Particles";
 import { cn } from "../lib/cn";
 import { useDwell } from "../lib/useDwell";
+import { IconSound } from "./icons";
 
 /**
  * The dream paints itself. Whichever place the words name last becomes the
@@ -66,14 +67,24 @@ export default function Dream({ s, onWake }: { s: SimulacronState; onWake: () =>
 
       <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4 sm:p-6">
         <div className="font-mono text-[10px] uppercase tracking-[0.5em] text-white/55">a dream</div>
-        {s.streaming && (
+        <div className="flex items-center gap-5">
+          {s.streaming && (
+            <button
+              onClick={s.skipStream}
+              className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/40 transition hover:text-white/90"
+            >
+              skip ›
+            </button>
+          )}
           <button
-            onClick={s.skipStream}
-            className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/40 transition hover:text-white/90"
+            onClick={s.toggleAmbient}
+            aria-label={s.ambientOn ? "Sound on" : "Sound off"}
+            title={s.ambientOn ? "Sound on" : "Sound off"}
+            className={cn("transition hover:text-white", s.ambientOn ? "text-gold/80" : "text-white/40")}
           >
-            skip ›
+            <IconSound on={s.ambientOn} />
           </button>
-        )}
+        </div>
       </div>
 
       <div className="absolute inset-x-0 bottom-0 flex max-h-[68%] flex-col items-center px-6 pb-8 sm:pb-12">

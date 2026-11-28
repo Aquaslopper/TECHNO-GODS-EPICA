@@ -21,8 +21,18 @@ export interface ScenePhrases {
   extraLines: string[];
 }
 
+// What was chosen when. A plain random pick from two or three authored lines
+// repeats itself all the time, so choose among the lines used longest ago.
+const lastUsed = new Map<unknown, number>();
+let useTick = 0;
+
 export function pick<T>(arr: readonly T[]): T {
-  return arr[Math.floor(Math.random() * arr.length)];
+  if (arr.length <= 1) return arr[0];
+  const byAge = [...arr].sort((a, b) => (lastUsed.get(a) ?? -1) - (lastUsed.get(b) ?? -1));
+  const oldest = byAge.slice(0, Math.max(1, Math.ceil(arr.length / 2)));
+  const choice = oldest[Math.floor(Math.random() * oldest.length)];
+  lastUsed.set(choice, ++useTick);
+  return choice;
 }
 
 const BASE_PHRASES: Record<string, ScenePhrases> = {

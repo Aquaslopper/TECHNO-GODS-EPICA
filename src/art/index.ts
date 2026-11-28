@@ -556,12 +556,12 @@ export const STAGE: Record<string, StageConfig> = {
     plate: "rhone",
     fx: "foam",
     relics: {
-      "bubble-boat": { x: 35, y: 60 },
-      "gorge-falls": { x: 71, y: 45 },
-      "light-shafts": { x: 63, y: 19 },
-      "foam-pocket": { x: 14, y: 50 },
+      "bubble-boat": { x: 36, y: 82 },
+      "gorge-falls": { x: 44, y: 43 },
+      "light-shafts": { x: 62, y: 16 },
+      "foam-pocket": { x: 58, y: 61 },
     },
-    npc: { x: 28, y: 47 },
+    npc: { x: 42, y: 70 },
   },
 };
 

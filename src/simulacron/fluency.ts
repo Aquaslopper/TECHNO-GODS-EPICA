@@ -102,12 +102,12 @@ const KEYWORD_POOLS: [RegExp, string][] = [
   [/mammoth|balloon|wildflower|deer/, "manycolored"],
   [/rhone|rapids|bubble boat|gorge/, "rhone"],
   [/shrike|tree of pain|chrome|monolith|sphinx|jade|time tombs/, "tombs"],
-  [/\bsalt\b|cairn|\bplain\b/, "plain"],
+  [/cairn|white silver plain/, "plain"],
   [/khersitorn|lowlife|blood metal|grey torc|chisel/, "khersitorn"],
   [/guderian|group green|castle gateway/, "gate"],
   [/muriah|golden torc|firvulag|flood/, "basin"],
   [/tau field|cruciform|bikura|farcaster|old earth/, "taufield"],
-  [/keep chronos|windwagon|cliff/, "cliffs"],
+  [/keep chronos|parapet/, "cliffs"],
   [/obsidian seam|petrified|survey/, "rift"],
 ];
 
@@ -123,11 +123,24 @@ function ownSet(topics: string[]): Set<string> {
   return s;
 }
 
-export function topicsFor(locId: string, dream: boolean, extraText = ""): string[] {
+/**
+ * The pools a passage may draw from: the place's own, plus at most `maxExtra`
+ * neighbouring pools that the examined relic or spoken words point at. A place
+ * keeps to itself unless it has a reason not to; that is what stops one place's
+ * sentences turning up in another.
+ */
+export function topicsFor(locId: string, dream: boolean, extraText = "", maxExtra = 1): string[] {
   if (dream) return ["dream"];
   const out = [...(TOPIC_OF[locId] ?? ["rift"])];
   const t = extraText.toLowerCase();
-  for (const [re, topic] of KEYWORD_POOLS) if (re.test(t) && !out.includes(topic)) out.push(topic);
+  let extra = 0;
+  for (const [re, topic] of KEYWORD_POOLS) {
+    if (extra >= maxExtra) break;
+    if (re.test(t) && !out.includes(topic)) {
+      out.push(topic);
+      extra++;
+    }
+  }
   return out;
 }
 

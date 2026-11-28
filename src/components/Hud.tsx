@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { PLATES, PLATE_BY_ID, STAGE } from "../art";
-import type { WorldLocation } from "../simulacron/world";
+import type { Relic, WorldLocation } from "../simulacron/world";
 import { cn } from "../lib/cn";
-import { IconAtlas, IconBag, IconCodex, IconExpand, IconJournal, IconPlates, IconSound } from "./icons";
+import { IconAtlas, IconBag, IconCodex, IconExpand, IconJournal, IconListen, IconPlates, IconSound, IconStill } from "./icons";
 
 /* ───────────────────────────────────────────────────────────── Top bar */
 function BarButton({
@@ -102,63 +102,87 @@ export function TopBar(props: {
   );
 }
 
-/* ───────────────────────────────────────────────────────────── Paths */
-const ARROWS = ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"];
-
-function arrow(from: WorldLocation, to: WorldLocation) {
-  const a = Math.atan2(to.y - from.y, to.x - from.x);
-  return ARROWS[(Math.round(a / (Math.PI / 4)) + 8) % 8];
-}
-
-export function PathsBar({
+/* ───────────────────────────────────────────────────────────── In this place */
+/**
+ * The foot of the painting: which plate this is, and the things in this place
+ * that can be examined, listened to or waited for. (The ways out are marks on
+ * the painting itself.)
+ */
+export function PlaceBar({
   loc,
-  neighbors,
-  visited,
-  onGo,
+  relics,
+  foundRelics,
+  heard,
+  hiddenWaiting,
+  onRelic,
+  onHear,
+  onStill,
 }: {
   loc: WorldLocation;
-  neighbors: WorldLocation[];
-  visited: Set<string>;
-  onGo: (id: string) => void;
+  relics: Relic[];
+  foundRelics: Set<string>;
+  heard: boolean;
+  hiddenWaiting: boolean;
+  onRelic: (r: Relic) => void;
+  onHear: () => void;
+  onStill: () => void;
 }) {
   const plate = PLATE_BY_ID[STAGE[loc.id].plate];
   return (
-    <div className="flex flex-col gap-2 px-3 pb-3 sm:px-4 sm:pb-4 lg:flex-row lg:items-end lg:justify-between">
-      <div className="min-w-0">
-        <div className="font-mono text-[9.5px] uppercase tracking-[0.28em] text-white/45">
-          Plate {plate.numeral}
-        </div>
-        <div className="truncate font-prose text-lg italic text-bone/90 text-glow sm:text-xl">{plate.title}</div>
+    <div className="px-3 pb-3 sm:px-4 sm:pb-4">
+      <div className="mb-1.5 flex items-baseline gap-2.5">
+        <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.26em] text-white/45">Plate {plate.numeral}</span>
+        <span className="truncate font-prose text-[15px] italic text-bone/85 text-glow sm:text-[17px]">{plate.title}</span>
+        <span className="ml-auto hidden shrink-0 font-mono text-[9px] uppercase tracking-[0.26em] text-white/35 sm:inline">
+          in this place
+        </span>
       </div>
-      <div className="flex min-w-0 items-center gap-2 overflow-x-auto pb-0.5">
-        <span className="shrink-0 font-mono text-[9.5px] uppercase tracking-[0.24em] text-white/40">paths</span>
-        {neighbors.map((n) => {
-          const seen = visited.has(n.id);
-          const p = PLATE_BY_ID[STAGE[n.id].plate];
+      <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+        {relics.map((r) => {
+          const done = foundRelics.has(r.id);
           return (
             <button
-              key={n.id}
-              onClick={() => onGo(n.id)}
-              title={seen ? n.name : `${n.name} — not yet seen`}
-              className="group flex shrink-0 items-center gap-2 rounded-full border border-white/15 bg-black/50 py-1 pl-1 pr-3 backdrop-blur-md transition hover:border-white/40 hover:bg-white/10"
+              key={r.id}
+              onClick={() => onRelic(r)}
+              title={r.action}
+              className={cn(
+                "flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 font-prose text-[14.5px] leading-tight backdrop-blur-md transition sm:text-[15px]",
+                done
+                  ? "border-gold/35 bg-black/55 text-gold/90 hover:bg-gold/15"
+                  : r.secret
+                  ? "border-gold/60 bg-black/55 text-gold hover:bg-gold/20"
+                  : "border-white/20 bg-black/55 text-bone/90 hover:border-white/45 hover:bg-white/15"
+              )}
             >
-              <span className="relative h-8 w-8 overflow-hidden rounded-full border border-white/20">
-                <img
-                  src={p.src}
-                  alt=""
-                  className={cn(
-                    "h-full w-full object-cover transition duration-500",
-                    seen ? "" : "scale-125 blur-[2px] brightness-[0.45] grayscale"
-                  )}
-                />
-              </span>
-              <span className="font-mono text-[11px] text-white/50 transition group-hover:text-white/90">
-                {arrow(loc, n)}
-              </span>
-              <span className="whitespace-nowrap font-prose text-[15px] text-bone/90">{n.short}</span>
+              <span
+                className={cn("h-1.5 w-1.5 rounded-full", done ? "bg-gold" : r.secret ? "animate-pulse bg-gold" : "bg-white/70")}
+              />
+              {r.label}
             </button>
           );
         })}
+        <button
+          onClick={onHear}
+          className={cn(
+            "flex shrink-0 items-center gap-1.5 rounded-full border bg-black/55 px-2.5 py-1 font-prose text-[14.5px] italic leading-tight backdrop-blur-md transition sm:text-[15px]",
+            heard
+              ? "border-amber-200/35 text-amber-100/90 hover:bg-amber-200/15"
+              : "border-amber-200/45 text-amber-100 hover:bg-amber-200/15"
+          )}
+        >
+          <IconListen className="h-3.5 w-3.5" />
+          {loc.npc.name}
+        </button>
+        {hiddenWaiting && (
+          <button
+            onClick={onStill}
+            title="Be still to notice what the painting is hiding"
+            className="flex shrink-0 items-center gap-1.5 rounded-full border border-dashed border-white/25 bg-black/45 px-2.5 py-1 font-prose text-[14.5px] italic leading-tight text-white/55 backdrop-blur-md transition hover:border-gold/60 hover:text-gold/90 sm:text-[15px]"
+          >
+            <IconStill className="h-3.5 w-3.5" />
+            something is hidden here
+          </button>
+        )}
       </div>
     </div>
   );

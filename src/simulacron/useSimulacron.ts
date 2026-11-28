@@ -6,6 +6,9 @@ import {
 } from "./tinyTransformer";
 import { DREAM_SEED } from "./corpus";
 import { makeAccept, makeGate, topicsFor } from "./fluency";
+import { SentenceMemory, pickLength } from "./passage";
+import { STAGE } from "../art";
+import { DREAM_MIX, Soundscape, mixFor, type Cue } from "../lib/soundscape";
 import { PHRASES, DREAM_OPENINGS, DO_TEMPLATES, WANT_TEMPLATES, pick } from "./scenes";
 import {
   WORLD,
@@ -69,7 +72,18 @@ export interface SimulacronState {
   still: () => void;
   toggleConsole: () => void;
   toggleAmbient: () => void;
+  /** a short sound for something that just happened */
+  cue: (c: Cue) => void;
   skipStream: () => void;
+}
+
+const SOUND_KEY = "simulacron.sound";
+function soundPreferred(): boolean {
+  try {
+    return window.localStorage.getItem(SOUND_KEY) !== "off";
+  } catch {
+    return true;
+  }
 }
 
 function cleanText(raw: string): string {
@@ -99,7 +113,7 @@ const clamp = (v: number, lo: number, hi: number) =>
 // Build a natural spoken dialogue opening satisfying the Simulacron's 4 heuristics.
 // Zero quotes, zero asterisks, zero technical leakage, zero literal "i want"/"i feel".
 // The phrasing for every place lives in scenes.ts so what i say matches what i see.
-function buildOpening(
+export function buildOpening(
   loc: WorldLocation,
   kind: HeuristicKind,
   opts: {
@@ -158,7 +172,8 @@ function resolveVortexLabel(x: number, y: number): string {
 export function useSimulacron(): SimulacronState {
   const modelRef = useRef<TinyTransformer | null>(null);
   const streamRef = useRef<number | null>(null);
-  const audioRef = useRef<{ ctx: AudioContext; master: GainNode } | null>(null);
+  const engineRef = useRef<Soundscape | null>(null);
+  const ambientRef = useRef(soundPreferred());
   const fullRef = useRef("");
   const wakeRef = useRef("rift");
   const wokeRef = useRef(false);
@@ -169,6 +184,8 @@ export function useSimulacron(): SimulacronState {
   const fatigueRef = useRef(0);
   const compassRef = useRef({ x: -0.15, y: -0.1 });
   const resonanceRef = useRef(74);
+  const saidRef = useRef(new SentenceMemory());
+  const lastLenRef = useRef(0);
 
   const [status, setStatus] = useState<"init" | "ready">("init");
   const [phase, setPhase] = useState<Phase>("confirm");
@@ -184,7 +201,7 @@ export function useSimulacron(): SimulacronState {
   const [passageKey, setPassageKey] = useState(0);
   const [stillKey, setStillKey] = useState(0);
   const [consoleOpen, setConsoleOpen] = useState(false);
-  const [ambientOn, setAmbientOn] = useState(false);
+  const [ambientOn, setAmbientOn] = useState(ambientRef.current);
   const [fatigue, setFatigue] = useState(0);
   const [compass, setCompass] = useState({ x: -0.15, y: -0.1 });
   const [vortexLabel, setVortexLabel] = useState("Edge");
@@ -236,6 +253,7 @@ export function useSimulacron(): SimulacronState {
         frictionBoost?: number;
         relicLabel?: string | null;
         userImpulse?: string | null;
+        cue?: Cue;
       }
     ) => {
       const model = modelRef.current;
@@ -270,19 +288,29 @@ export function useSimulacron(): SimulacronState {
       // what the network may say here: this place's own pool, plus anything the
       // examined relic or the spoken impulse pulls in
       const isDream = opts.kind === "dream";
-      const topics = topicsFor(loc.id, isDream, opts.seedText.replace(loc.seed, ""));
+      // a voice keeps to its own place; a relic or a spoken word may point at one neighbour
+      const topics = topicsFor(loc.id, isDream, opts.seedText.replace(loc.seed, ""), opts.kind === "hear" ? 0 : 1);
+
+      // each passage has its own length (sometimes two sentences, sometimes six)
+      // and may not repeat what was said a moment ago
+      const openingSentences = Math.max(1, (opts.opening.match(/\.(?=\s|$)/g) ?? []).length);
+      const length = pickLength(opts.kind, openingSentences, isMaskOff, lastLenRef.current);
+      lastLenRef.current = length;
+      const said = saidRef.current;
+      const onTopic = makeAccept(loc.id, topics, isDream);
 
       const result = model.generate(opts.seedText, {
         seed: seedNum,
         maxSentences: 16,
+        targetSentences: length,
         memory: mem,
         logitBias: bias,
         contentAnchor: `${loc.seed} ${opts.seedText}`,
         opening: opts.opening,
         maskOff: isMaskOff,
         gate: makeGate(loc.id, topics, isDream),
-        accept: makeAccept(loc.id, topics, isDream),
-        maxRetries: isDream ? 3 : 5,
+        accept: (words) => onTopic(words) && !said.repeats(words),
+        maxRetries: isDream ? 4 : 8,
         stopOnFail: true,
       });
 
@@ -294,6 +322,7 @@ export function useSimulacron(): SimulacronState {
 
       const passage = cleanText(tokens.join(" "));
       fullRef.current = passage;
+      said.remember(tokens);
       const sCount = tokens.filter((t) => t === ".").length;
       const iCount = tokens.filter((t) => t.toLowerCase() === "i").length;
       const myCount = tokens.filter((t) => t.toLowerCase() === "my").length;
@@ -376,6 +405,7 @@ export function useSimulacron(): SimulacronState {
         streamRef.current = null;
       }
       if (pendingRef.current) window.clearTimeout(pendingRef.current);
+      engineRef.current?.cue(opts.cue ?? opts.kind, STAGE[loc.id]?.fx);
       setCurrentId(loc.id);
       setSilenced(false);
       setDisplayed("");
@@ -405,16 +435,39 @@ export function useSimulacron(): SimulacronState {
     };
   }, []);
 
+  // ── sound ──
+  // The soundscape follows the place (or the dream) the simulacron is in.
+  const mixRef = useRef(mixFor(WORLD[0].id, STAGE[WORLD[0].id]?.fx));
+  const startSound = useCallback(() => {
+    if (!engineRef.current) {
+      const Ctor =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!Ctor) return;
+      try {
+        const ctx = new Ctor({ latencyHint: "playback" });
+        const engine = new Soundscape(ctx);
+        engine.setMix(mixRef.current, true);
+        engine.start();
+        engineRef.current = engine;
+      } catch {
+        return;
+      }
+    }
+    engineRef.current.setEnabled(!document.hidden);
+  }, []);
+
   // Step 1 -> Step 2: the threshold is crossed once -> the dream ("describe what i see")
   const beginSimulation = useCallback(() => {
     wakeRef.current = "rift";
+    if (ambientRef.current) startSound();
     setPhase("dream");
     run(WORLD[0], 0x9e3779b1, {
       seedText: DREAM_SEED,
       kind: "dream",
       opening: DREAM_OPENINGS[0],
     });
-  }, [run]);
+  }, [run, startSound]);
 
   // Step 2 -> Step 3: wake up where i fell asleep (the Rift the first time)
   const wakeUp = useCallback(() => {
@@ -432,6 +485,7 @@ export function useSimulacron(): SimulacronState {
       seedText: `${loc.seed} wake salt knuckles cold morning`,
       kind: "go",
       opening,
+      cue: "wake",
     });
   }, [run]);
 
@@ -621,6 +675,7 @@ export function useSimulacron(): SimulacronState {
     if (pendingRef.current) window.clearTimeout(pendingRef.current);
     pendingRef.current = null;
     setStillKey((k) => k + 1);
+    engineRef.current?.cue("still");
     if (streamRef.current) window.clearInterval(streamRef.current);
     streamRef.current = null;
     setStreaming(false);
@@ -647,63 +702,40 @@ export function useSimulacron(): SimulacronState {
 
   const toggleConsole = useCallback(() => setConsoleOpen((v) => !v), []);
 
-  const toggleAmbient = useCallback(() => {
-    if (!audioRef.current) {
-      const Ctor =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext })
-          .webkitAudioContext;
-      if (!Ctor) return;
-      const ac = new Ctor();
-      const master = ac.createGain();
-      master.gain.value = 0.0001;
-      master.connect(ac.destination);
+  useEffect(() => {
+    mixRef.current = phase === "dream" ? DREAM_MIX : mixFor(currentId, STAGE[currentId]?.fx);
+    engineRef.current?.setMix(mixRef.current);
+  }, [currentId, phase]);
 
-      const lp = ac.createBiquadFilter();
-      lp.type = "lowpass";
-      lp.frequency.value = 340;
-      lp.connect(master);
-
-      const o1 = ac.createOscillator();
-      o1.type = "sine";
-      o1.frequency.value = 54;
-      const o2 = ac.createOscillator();
-      o2.type = "sine";
-      o2.frequency.value = 81;
-      const o3 = ac.createOscillator();
-      o3.type = "triangle";
-      o3.frequency.value = 108;
-      o1.connect(lp);
-      o2.connect(lp);
-      o3.connect(lp);
-
-      const lfo = ac.createOscillator();
-      lfo.frequency.value = 0.05;
-      const lfoGain = ac.createGain();
-      lfoGain.gain.value = 0.03;
-      lfo.connect(lfoGain);
-      lfoGain.connect(master.gain);
-
-      o1.start();
-      o2.start();
-      o3.start();
-      lfo.start();
-      ac.resume();
-      master.gain.setTargetAtTime(0.055, ac.currentTime, 1.6);
-      audioRef.current = { ctx: ac, master };
-      setAmbientOn(true);
-    } else if (audioRef.current.ctx.state === "running") {
-      const { ctx, master } = audioRef.current;
-      master.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.5);
-      window.setTimeout(() => audioRef.current?.ctx.suspend(), 650);
-      setAmbientOn(false);
-    } else {
-      const { ctx, master } = audioRef.current;
-      ctx.resume();
-      master.gain.setTargetAtTime(0.055, ctx.currentTime, 1.0);
-      setAmbientOn(true);
-    }
+  // quiet while the tab is out of sight
+  useEffect(() => {
+    const onVis = () => {
+      const e = engineRef.current;
+      if (e) e.setEnabled(ambientRef.current && !document.hidden);
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
   }, []);
+
+  const toggleAmbient = useCallback(() => {
+    const next = !ambientRef.current;
+    ambientRef.current = next;
+    setAmbientOn(next);
+    try {
+      window.localStorage.setItem(SOUND_KEY, next ? "on" : "off");
+    } catch {
+      /* private mode: the choice just lasts for this visit */
+    }
+    if (next) startSound();
+    else engineRef.current?.setEnabled(false);
+  }, [startSound]);
+
+  const cue = useCallback(
+    (c: Cue) => {
+      engineRef.current?.cue(c, STAGE[currentId]?.fx);
+    },
+    [currentId]
+  );
 
   return {
     status,
@@ -748,6 +780,7 @@ export function useSimulacron(): SimulacronState {
     still,
     toggleConsole,
     toggleAmbient,
+    cue,
     skipStream,
   };
 }

@@ -24,6 +24,8 @@ export interface GenerateOptions {
   seed?: number;
   maxTokens?: number;
   maxSentences?: number;
+  /** How many sentences the passage should have, the opening included. */
+  targetSentences?: number;
   temperature?: number;
   memory?: string;
   logitBias?: number[];
@@ -228,9 +230,9 @@ export class TinyTransformer {
     const rng = mulberry32(opts.seed ?? 123456789);
     const maxTokens = opts.maxTokens ?? (opts.accept ? 420 : 220);
     const maxSentences = Math.min(16, opts.maxSentences ?? 16);
-    const targetSentences = Math.min(
-      maxSentences,
-      opts.maskOff ? 9 : 6
+    const targetSentences = Math.max(
+      1,
+      Math.min(maxSentences, opts.targetSentences ?? (opts.maskOff ? 9 : 6))
     );
     const T = opts.temperature ?? (opts.maskOff ? 0.72 : 0.64);
     const bias = opts.logitBias;
@@ -277,11 +279,17 @@ export class TinyTransformer {
 
     let countI = openingDisplay.filter((t) => t.toLowerCase() === "i").length;
     let countMy = openingDisplay.filter((t) => t.toLowerCase() === "my").length;
-    let sentences = openingDisplay.filter((t) => t === ".").length;
+    // an opening may itself hold several sentences ("i leave X and walk. i see Y.")
+    const openingSentences =
+      openingDisplay.filter((t) => t === ".").length + (openingBody.match(/\.(?=\s)/g) ?? []).length;
+    let sentences = openingSentences;
     let voidRefCount = openingDisplay.filter((t) => VOID_REFS.has(t.toLowerCase())).length;
     let sincePeriod = 0;
     let prevIdx = -1;
     let lastIdx = openingDisplay.length ? this.periodIdx : -1;
+    // VOID_SIGNAL_INJECTION is 1 reference per 16 sentences: it belongs to the
+    // longer passages and only some of them, not to the end of every passage.
+    const voidWanted = targetSentences >= 5 && rng() < 0.4;
     let confSum = 0;
     let steps = 0;
 
@@ -426,6 +434,7 @@ export class TinyTransformer {
         // VOID_SIGNAL_INJECTION: 1 reference per 16 sentences to Silence or Stillness
         if (this.voidRefIds.has(j)) {
           if (voidRefCount >= 2) l -= 4.5;
+          else if (!voidWanted) l -= 3;
           else if (sincePeriod === 0 && sentences >= targetSentences - 2 && voidRefCount === 0) l += 4.5;
           else if (sentences >= targetSentences - 2 && voidRefCount === 0) l += 2.2;
         }
@@ -565,7 +574,7 @@ export class TinyTransformer {
     if (out[out.length - 1] !== ".") out.push(".");
 
     // VOID_SIGNAL_INJECTION backstop: ensure at least 1 subtle silence/stillness ref
-    if (voidRefCount === 0 && this.silenceIdx >= 0) {
+    if (voidWanted && voidRefCount === 0 && this.silenceIdx >= 0 && sentences > openingSentences) {
       const lastDot = out.lastIndexOf(".");
       const idx = lastDot > 0 ? lastDot : out.length - 1;
       out.splice(idx, 0, "in", "silence");
