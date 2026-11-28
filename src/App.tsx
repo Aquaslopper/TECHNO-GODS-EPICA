@@ -14,12 +14,13 @@ import Machine from "./components/Machine";
 import Atlas from "./components/Atlas";
 import Plates from "./components/Plates";
 import Codex from "./components/Codex";
+import NotesIndex from "./components/FieldNotes";
 import Satchel from "./components/Satchel";
 import Journal from "./components/Journal";
 import { PlaceBar, TopBar } from "./components/Hud";
 import { cn } from "./lib/cn";
 
-type Panel = null | "atlas" | "plates" | "codex" | "satchel" | "journal";
+type Panel = null | "atlas" | "plates" | "codex" | "notes" | "satchel" | "journal";
 
 function Loading() {
   return (
@@ -113,6 +114,7 @@ export default function App() {
         case "m": setPanel("atlas"); break;
         case "p": setPanel("plates"); break;
         case "k": setPanel("codex"); break;
+        case "n": setPanel("notes"); break;
         case "i": setPanel("satchel"); break;
         case "j": setPanel("journal"); break;
         case "f": setImmersive((v) => !v); break;
@@ -198,6 +200,7 @@ export default function App() {
               onAtlas={() => setPanel("atlas")}
               onPlates={() => setPanel("plates")}
               onCodex={() => setPanel("codex")}
+              onNotes={() => setPanel("notes")}
               onSatchel={() => setPanel("satchel")}
               onJournal={() => setPanel("journal")}
               onImmersive={() => setImmersive((v) => !v)}
@@ -274,7 +277,7 @@ export default function App() {
 
       {!immersive && (
         <div className="min-h-0 flex-1 lg:w-[min(33vw,500px)] lg:min-w-[400px] lg:flex-none">
-          <Page s={s} revealed={revealed} now={now} onJournal={() => setPanel("journal")} />
+          <Page s={s} revealed={revealed} now={now} onJournal={() => setPanel("journal")} onNotes={() => setPanel("notes")} />
         </div>
       )}
 
@@ -285,6 +288,7 @@ export default function App() {
         <Plates unlocked={J.plates} canGo={canGo} onGo={walk} onClose={() => setPanel(null)} />
       )}
       {panel === "codex" && <Codex unlocked={J.lore} visited={visited} onClose={() => setPanel(null)} />}
+      {panel === "notes" && <NotesIndex onClose={() => setPanel(null)} />}
       {panel === "satchel" && <Satchel found={J.items} visited={visited} onClose={() => setPanel(null)} />}
       {panel === "journal" && (
         <Journal

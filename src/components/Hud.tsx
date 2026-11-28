@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { PLATES, PLATE_BY_ID, STAGE } from "../art";
 import type { Relic, WorldLocation } from "../simulacron/world";
 import { cn } from "../lib/cn";
-import { IconAtlas, IconBag, IconCodex, IconExpand, IconJournal, IconListen, IconPlates, IconSound, IconStill } from "./icons";
+import { IconAtlas, IconBag, IconCodex, IconExpand, IconJournal, IconListen, IconNotes, IconPlates, IconSound, IconStill } from "./icons";
 
 /* ───────────────────────────────────────────────────────────── Top bar */
 function BarButton({
@@ -47,6 +47,7 @@ export function TopBar(props: {
   onAtlas: () => void;
   onPlates: () => void;
   onCodex: () => void;
+  onNotes: () => void;
   onSatchel: () => void;
   onJournal: () => void;
   onImmersive: () => void;
@@ -72,6 +73,9 @@ export function TopBar(props: {
         </BarButton>
         <BarButton label="Codex" onClick={props.onCodex} badge={`${props.loreFound}/${props.loreTotal}`}>
           <IconCodex />
+        </BarButton>
+        <BarButton label="Notes" onClick={props.onNotes} title="Field notes and the index of both books (N)">
+          <IconNotes />
         </BarButton>
         <BarButton label="Satchel" onClick={props.onSatchel} badge={`${props.itemsFound}`}>
           <IconBag />

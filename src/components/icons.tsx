@@ -39,6 +39,14 @@ export const IconCodex = ({ className }: P) => (
     <path d="M11 8h4" />
   </Svg>
 );
+export const IconNotes = ({ className }: P) => (
+  <Svg className={className}>
+    <path d="M6 3h8l4 4v14H6V3Z" />
+    <path d="M14 3v4h4" />
+    <path d="M9 12h6M9 16h4" />
+  </Svg>
+);
+
 export const IconJournal = ({ className }: P) => (
   <Svg className={className}>
     <path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6V3Z" />

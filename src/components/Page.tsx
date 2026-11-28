@@ -3,6 +3,7 @@ import type { SimulacronState } from "../simulacron/useSimulacron";
 import { BOOK_META } from "../art";
 import { cn } from "../lib/cn";
 import Narration from "./Narration";
+import { FieldNotes } from "./FieldNotes";
 import { IconEye, IconListen, IconReach, IconSleep, IconStill, IconWander } from "./icons";
 
 function Verb({
@@ -40,11 +41,13 @@ export default function Page({
   revealed,
   now,
   onJournal,
+  onNotes,
 }: {
   s: SimulacronState;
   revealed: boolean;
   now: { numeral: string; title: string; text: string } | null;
   onJournal: () => void;
+  onNotes: () => void;
 }) {
   const loc = s.current;
   const book = BOOK_META[loc.book];
@@ -98,6 +101,7 @@ export default function Page({
         className={cn("min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-7 sm:py-5", s.streaming && "cursor-pointer")}
       >
         <Narration s={s} secretNote={revealed} />
+        <FieldNotes s={s} onOpen={onNotes} />
       </div>
 
       <div className="grid grid-cols-6 gap-1.5 border-t border-white/10 px-4 py-2.5 sm:px-6">
