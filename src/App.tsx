@@ -1,20 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSimulacron } from "./simulacron/useSimulacron";
 import { useJourney } from "./simulacron/useJourney";
+import { CHAPTERS, chapterDone } from "./simulacron/chapters";
 import { LORE, byId } from "./simulacron/world";
 import { PLATE_BY_ID, lastScene } from "./art";
+import { useDwell } from "./lib/useDwell";
 import Stage from "./components/Stage";
 import Page from "./components/Page";
+import Narration from "./components/Narration";
 import Threshold from "./components/Threshold";
 import Dream from "./components/Dream";
 import Machine from "./components/Machine";
 import Atlas from "./components/Atlas";
 import Plates from "./components/Plates";
 import Codex from "./components/Codex";
+import Satchel from "./components/Satchel";
 import Journal from "./components/Journal";
 import { PathsBar, TopBar } from "./components/Hud";
+import { cn } from "./lib/cn";
 
-type Panel = null | "atlas" | "plates" | "codex" | "journal";
+type Panel = null | "atlas" | "plates" | "codex" | "satchel" | "journal";
 
 function Loading() {
   return (
@@ -27,21 +32,33 @@ function Loading() {
 /**
  * TECHNO-GODS · EPICA
  * The Simulacron is the engine. This is what it produces: a dream of two
- * books, painted, walkable, and told in one first-person voice.
+ * books, painted, walkable, full of things to find, and told in one
+ * first-person voice.
  */
 export default function App() {
   const s = useSimulacron();
   const J = useJourney(s);
   const [panel, setPanel] = useState<Panel>(null);
+  const [immersive, setImmersive] = useState(false);
+  const [readOpen, setReadOpen] = useState(true);
 
   const visited = useMemo(() => new Set(J.journey.visited), [J.journey.visited]);
   const foundRelics = useMemo(() => new Set(J.journey.relics), [J.journey.relics]);
 
-  // the latest place named in the words bleeds faintly into the scene
-  const apparition = useMemo(
+  // the latest place named in the words bleeds faintly into the scene, slowly
+  const rawApparition = useMemo(
     () => (s.phase === "awake" && s.heuristic !== "dream" ? lastScene(s.displayed, 200) : null),
     [s.displayed, s.phase, s.heuristic]
   );
+  const apparition = useDwell(rawApparition, 4500);
+
+  // the objective the journey points to
+  const now = useMemo(() => {
+    const view = { j: J.journey, items: J.items };
+    const chapter = CHAPTERS.find((c) => !chapterDone(c, view));
+    const objective = chapter?.objectives.find((o) => !o.done(view));
+    return chapter && objective ? { numeral: chapter.numeral, title: chapter.title, text: objective.text } : null;
+  }, [J.journey, J.items]);
 
   const canGo = (id: string) => {
     const cur = byId[s.currentId];
@@ -52,7 +69,12 @@ export default function App() {
     s.travelTo(id);
   };
 
-  // unlock toasts fade on their own
+  // a fresh passage reopens the reading card in immersive mode
+  useEffect(() => {
+    setReadOpen(true);
+  }, [s.passageKey]);
+
+  // toasts fade on their own
   const { toast, dismissToast } = J;
   useEffect(() => {
     if (!toast) return;
@@ -83,39 +105,19 @@ export default function App() {
       if (panel || s.consoleOpen) return;
 
       switch (k) {
-        case "e":
-          s.doSomething();
-          break;
-        case "r":
-          s.wantSomething();
-          break;
-        case "l":
-          s.hearSomeone();
-          break;
-        case "w":
-          s.drift();
-          break;
-        case "s":
-          s.still();
-          break;
-        case "z":
-          s.enterDream();
-          break;
-        case "m":
-          setPanel("atlas");
-          break;
-        case "p":
-          setPanel("plates");
-          break;
-        case "k":
-          setPanel("codex");
-          break;
-        case "j":
-          setPanel("journal");
-          break;
-        case "o":
-          s.toggleConsole();
-          break;
+        case "e": s.doSomething(); break;
+        case "r": s.wantSomething(); break;
+        case "l": s.hearSomeone(); break;
+        case "w": s.drift(); break;
+        case "s": s.still(); break;
+        case "z": s.enterDream(); break;
+        case "m": setPanel("atlas"); break;
+        case "p": setPanel("plates"); break;
+        case "k": setPanel("codex"); break;
+        case "i": setPanel("satchel"); break;
+        case "j": setPanel("journal"); break;
+        case "f": setImmersive((v) => !v); break;
+        case "o": s.toggleConsole(); break;
         case " ":
           if (s.streaming && tag !== "BUTTON") {
             e.preventDefault();
@@ -152,14 +154,17 @@ export default function App() {
 
   const loc = s.current;
   const neighbors = loc.neighbors.map((id) => byId[id]).filter(Boolean);
+  const revealed = J.journey.revealed.includes(loc.id);
+  const heardHere = J.journey.heard.includes(loc.id);
 
   return (
     <div className="flex h-full w-full flex-col bg-ink lg:flex-row">
-      <div className="relative min-h-0 flex-[0_0_38dvh] lg:flex-1">
+      <div className={cn("relative min-h-0", immersive ? "flex-1" : "flex-[0_0_38dvh] lg:flex-1")}>
         <Stage
           loc={loc}
           foundRelics={foundRelics}
-          heard={J.journey.heard.includes(loc.id)}
+          heard={heardHere}
+          revealed={revealed}
           apparition={apparition}
           busy={false}
           onRelic={s.inspectRelic}
@@ -169,11 +174,15 @@ export default function App() {
               platesFound={J.plates.size}
               loreFound={J.lore.size}
               loreTotal={LORE.length}
+              itemsFound={J.items.size}
+              immersive={immersive}
               ambientOn={s.ambientOn}
               onAtlas={() => setPanel("atlas")}
               onPlates={() => setPanel("plates")}
               onCodex={() => setPanel("codex")}
+              onSatchel={() => setPanel("satchel")}
               onJournal={() => setPanel("journal")}
+              onImmersive={() => setImmersive((v) => !v)}
               onAmbient={s.toggleAmbient}
               onMachine={s.toggleConsole}
             />
@@ -181,11 +190,34 @@ export default function App() {
           footer={<PathsBar loc={loc} neighbors={neighbors} visited={visited} onGo={s.travelTo} />}
         />
 
+        {/* immersive: the words float over the painting instead of beside it */}
+        {immersive && readOpen && (s.displayed || s.silenced) && (
+          <div className="animate-rise absolute bottom-[5.5rem] left-1/2 z-30 w-[min(94%,760px)] -translate-x-1/2 rounded-2xl border border-white/15 bg-black/70 p-4 shadow-2xl backdrop-blur-md sm:p-5">
+            <button
+              onClick={() => setReadOpen(false)}
+              className="absolute right-3 top-3 font-mono text-[10px] uppercase tracking-[0.2em] text-white/35 transition hover:text-white/80"
+            >
+              hide ✕
+            </button>
+            <div className="max-h-[32vh] overflow-y-auto pr-1">
+              <Narration s={s} size="card" secretNote={revealed} />
+            </div>
+          </div>
+        )}
+        {immersive && !readOpen && (
+          <button
+            onClick={() => setReadOpen(true)}
+            className="absolute bottom-[5.5rem] left-1/2 z-30 -translate-x-1/2 rounded-full border border-white/15 bg-black/60 px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-white/60 backdrop-blur-md transition hover:text-white"
+          >
+            read ›
+          </button>
+        )}
+
         {toast && (
           <button
             key={toast.id}
             onClick={() => {
-              setPanel(toast.target);
+              if (toast.target !== "none") setPanel(toast.target);
               dismissToast();
             }}
             className="animate-toast absolute left-1/2 top-16 z-40 flex max-w-[92%] items-center gap-3 rounded-full border border-gold/40 bg-black/75 py-1.5 pl-1.5 pr-5 text-left shadow-[0_10px_40px_rgba(0,0,0,0.6)] backdrop-blur-md transition hover:border-gold/70"
@@ -211,14 +243,19 @@ export default function App() {
         )}
       </div>
 
-      <div className="min-h-0 flex-1 lg:w-[min(33vw,500px)] lg:min-w-[400px] lg:flex-none">
-        <Page
-          s={s}
-          foundRelics={foundRelics}
-          heard={J.journey.heard.includes(loc.id)}
-          onRelic={s.inspectRelic}
-        />
-      </div>
+      {!immersive && (
+        <div className="min-h-0 flex-1 lg:w-[min(33vw,500px)] lg:min-w-[400px] lg:flex-none">
+          <Page
+            s={s}
+            foundRelics={foundRelics}
+            heard={heardHere}
+            revealed={revealed}
+            now={now}
+            onRelic={s.inspectRelic}
+            onJournal={() => setPanel("journal")}
+          />
+        </div>
+      )}
 
       {panel === "atlas" && (
         <Atlas currentId={s.currentId} visited={visited} onTravel={walk} onClose={() => setPanel(null)} />
@@ -227,9 +264,11 @@ export default function App() {
         <Plates unlocked={J.plates} canGo={canGo} onGo={walk} onClose={() => setPanel(null)} />
       )}
       {panel === "codex" && <Codex unlocked={J.lore} visited={visited} onClose={() => setPanel(null)} />}
+      {panel === "satchel" && <Satchel found={J.items} visited={visited} onClose={() => setPanel(null)} />}
       {panel === "journal" && (
         <Journal
           journey={J.journey}
+          items={J.items}
           platesFound={J.plates.size}
           loreFound={J.lore.size}
           memories={s.memories}

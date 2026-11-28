@@ -40,7 +40,7 @@ function buildTrainingLines(): string[] {
   };
   const pick = <T,>(arr: T[]) => arr[Math.floor(rnd() * arr.length)];
 
-  for (let rep = 0; rep < 36; rep++) {
+  for (let rep = 0; rep < 44; rep++) {
     for (const pool of POOLS) {
       const lead = pick(pool.leads);
       const b1 = pick(pool.bodies);
@@ -51,7 +51,7 @@ function buildTrainingLines(): string[] {
       const sens = pick(pool.sensations);
       const close = pick(pool.closings);
       // Mix 1 cross-topic convergence bridge sometimes so locations link naturally
-      if (rnd() < 0.35) {
+      if (rnd() < 0.0) { // no cross-topic splices: they taught the network to wander
         const other = pick(POOLS);
         const ob = pick(other.bodies);
         lines.push(`${lead} ${b1} ${sens} ${ob} ${close}`);

@@ -40,6 +40,8 @@ export interface GenerateOptions {
   accept?: (words: string[]) => boolean;
   /** Re-rolls allowed per sentence before the last attempt is kept. */
   maxRetries?: number;
+  /** After the re-rolls are spent, drop the failing sentence and end the passage instead of keeping it. */
+  stopOnFail?: boolean;
   /** Grounded continuation: allowed next words for the sentence so far, best set first. */
   gate?: (sentenceSoFar: string[]) => Set<string>[];
 }
@@ -356,7 +358,9 @@ export class TinyTransformer {
           continue;
         }
         // NO_TOKEN_REPETITION_THRESHOLD_0.20
-        if (totalOut > 10 && (globalCounts[j] || 0) / totalOut > REPETITION_CAP) {
+        // NO_TOKEN_REPETITION_THRESHOLD_0.20 governs content words; the small grammar
+        // words (the, a, of, in, i, my ...) are the sentence itself, not repetition.
+        if (totalOut > 10 && !STOPWORDS.has(w) && (globalCounts[j] || 0) / totalOut > REPETITION_CAP) {
           logits[j] = -Infinity;
           continue;
         }
@@ -515,6 +519,11 @@ export class TinyTransformer {
           sincePeriod = 0;
           localRecency.clear();
           continue;
+        }
+        if (accept && opts.stopOnFail && retries >= maxRetries && !accept(out.slice(sentStart, out.length - 1))) {
+          // out of patience: keep the passage pure and end it at the last good sentence
+          out.length = saved.outLen;
+          break;
         }
         // Full_Stop == Local_Purge ⊕ Context_Bridge:
         // purge local recency, bridge trailing context + anchor tokens + "."

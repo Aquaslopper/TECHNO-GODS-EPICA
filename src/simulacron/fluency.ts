@@ -77,10 +77,30 @@ const TOPIC_OF: Record<string, string[]> = {
   basin: ["basin"],
   taufield: ["taufield"],
   tree: ["tombs"],
+  treeship: ["treeship"],
+  farcaster: ["farcaster"],
+  poets: ["poets"],
+  benares: ["benares"],
+  grass: ["grass"],
+  tesla: ["tesla"],
+  muriah: ["muriah"],
+  finiah: ["finiah"],
+  manycolored: ["manycolored"],
+  rhone: ["rhone"],
 };
 
 // An examined relic or a spoken impulse can pull in a neighbouring pool.
 const KEYWORD_POOLS: [RegExp, string][] = [
+  [/treeship|templar|\berg\b|yggdrasill/, "treeship"],
+  [/farcaster|portal|hegemony|worldweb/, "farcaster"],
+  [/city of poets|cantos|silenus|manuscript/, "poets"],
+  [/barge|manta|hoolie|benares/, "benares"],
+  [/windwagon|sea of grass/, "grass"],
+  [/tesla|lightning/, "tesla"],
+  [/muriah|chaliko|golden palace|tanu court/, "muriah"],
+  [/finiah|ogre|ladders|obsidian armour/, "finiah"],
+  [/mammoth|balloon|wildflower|deer/, "manycolored"],
+  [/rhone|rapids|bubble boat|gorge/, "rhone"],
   [/shrike|tree of pain|chrome|monolith|sphinx|jade|time tombs/, "tombs"],
   [/\bsalt\b|cairn|\bplain\b/, "plain"],
   [/khersitorn|lowlife|blood metal|grey torc|chisel/, "khersitorn"],
@@ -195,17 +215,31 @@ function ownNext(locId: string, topics: string[], dream: boolean): NextMap {
   return m;
 }
 
-/** For the words written so far in this sentence: which next words are allowed, best set first. */
+/**
+ * For the words written so far in this sentence: which next words are allowed,
+ * best set first. A passage may not open two sentences with the same two words;
+ * that is what used to push the network into dead ends and splices.
+ */
 export function makeGate(locId: string, topics: string[], dream: boolean) {
   const own = ownNext(locId, topics, dream);
+  const starts = new Set<string>();
   return (words: string[]): Set<string>[] => {
     const k = keyOf(words);
-    const out: Set<string>[] = [];
+    let sets: Set<string>[] = [];
     const a = own.get(k);
-    if (a) out.push(a);
+    if (a) sets.push(a);
     const b = allNext.get(k);
-    if (b) out.push(b);
-    return out;
+    if (b) sets.push(b);
+
+    if (words.length === 1) {
+      const filtered = sets
+        .map((s) => new Set([...s].filter((w) => !starts.has(`${words[0]} ${w}`))))
+        .filter((s) => s.size > 0);
+      if (filtered.length > 0) sets = filtered;
+    } else if (words.length === 2) {
+      starts.add(`${words[0]} ${words[1]}`);
+    }
+    return sets;
   };
 }
 
@@ -222,4 +256,21 @@ export function acceptSentence(words: string[], _topics: string[] | null): boole
     if (!allNext.get(k)?.has(w[i])) return false;
   }
   return true;
+}
+
+/**
+ * Topical sentence check: every word must continue a phrase that belongs to the
+ * place the simulacron is standing in (its pool, its lore, its voices). A sentence
+ * that wanders to another place is rolled back and written again.
+ */
+export function makeAccept(locId: string, topics: string[], dream: boolean) {
+  const own = ownNext(locId, topics, dream);
+  return (words: string[]): boolean => {
+    const w = ["<s>", ...words, "."];
+    for (let i = 1; i < w.length; i++) {
+      const k = w.slice(Math.max(0, i - CONTEXT), i).join(" ");
+      if (!own.get(k)?.has(w[i])) return false;
+    }
+    return true;
+  };
 }

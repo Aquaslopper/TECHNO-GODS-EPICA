@@ -8,6 +8,7 @@ interface Props {
   loc: WorldLocation;
   foundRelics: Set<string>;
   heard: boolean;
+  revealed: boolean;
   apparition: PlateId | null;
   busy: boolean;
   onRelic: (r: Relic) => void;
@@ -47,6 +48,7 @@ export default function Stage({
   loc,
   foundRelics,
   heard,
+  revealed,
   apparition,
   busy,
   onRelic,
@@ -101,8 +103,11 @@ export default function Stage({
   const topGeo = size.w ? geometry(size.w, size.h, PLATE_BY_ID[cfg.plate].aspect, focusOf(cfg)) : null;
 
   const hotspots = [
-    ...loc.relics.map((r) => ({
+    ...loc.relics
+      .filter((r) => !r.secret || revealed || foundRelics.has(r.id))
+      .map((r) => ({
       key: r.id,
+      secret: !!r.secret,
       kind: "relic" as const,
       label: r.label,
       sub: r.action,
@@ -112,6 +117,7 @@ export default function Stage({
     })),
     {
       key: "npc",
+      secret: false,
       kind: "npc" as const,
       label: loc.npc.name,
       sub: "listen",
@@ -184,7 +190,7 @@ export default function Stage({
                         <span
                           className={cn(
                             "hotspot-pulse absolute inset-0 rounded-full border",
-                            h.kind === "npc" ? "border-amber-200/80" : "border-white/80"
+                            h.kind === "npc" ? "border-amber-200/80" : h.secret ? "border-gold/90" : "border-white/80"
                           )}
                         />
                       )}
@@ -193,6 +199,8 @@ export default function Stage({
                           "relative flex h-[22px] w-[22px] items-center justify-center rounded-full border-[1.5px] backdrop-blur-[2px] transition duration-300 group-hover:scale-125 group-focus-visible:scale-125",
                           h.kind === "npc"
                             ? "border-amber-200/90 bg-amber-300/20 shadow-[0_0_18px_rgba(252,211,77,0.55)]"
+                            : h.secret
+                            ? "border-gold bg-gold/20 shadow-[0_0_20px_rgba(226,185,95,0.8)]"
                             : "border-white/85 bg-white/10 shadow-[0_0_16px_rgba(255,255,255,0.45)]",
                           h.done && "opacity-60"
                         )}
@@ -204,7 +212,13 @@ export default function Stage({
                             <path d="M17 3c5 5.5 5 12.5 0 18" />
                           </svg>
                         ) : (
+                          h.secret ? (
+                          <svg viewBox="0 0 24 24" className="h-3 w-3 text-gold" fill="currentColor">
+                            <path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2Z" />
+                          </svg>
+                        ) : (
                           <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                        )
                         )}
                       </span>
                     </span>

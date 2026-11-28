@@ -3,6 +3,8 @@
 // several samples). Every clause obeys PHENOMENOLOGICAL_PURITY: first person,
 // no quotes, no asterisks, no ego-cluster, no emotion labels.
 
+import { EXTRA_POOLS } from "./poolsExtra";
+
 export interface TopicPool {
   topic: string;
   leads: string[];
@@ -11,7 +13,7 @@ export interface TopicPool {
   closings: string[];
 }
 
-export const POOLS: TopicPool[] = [
+const BASE_POOLS: TopicPool[] = [
   {
     topic: "rift",
     leads: [
@@ -49,13 +51,13 @@ export const POOLS: TopicPool[] = [
     topic: "cliffs",
     leads: [
       "i climb the pliocene cliffs above the valley as thin dawn breaks pale.",
-      "i stand on the keep chronos parapet high in the pliocene cliffs.",
+      "i stand on the chronos keep parapet high in the pliocene cliffs.",
       "i follow a narrow switchback across jagged obsidian toward the upper ridge.",
       "i rest my pack against splintered windwagon timber beside the cliff ledge.",
       "the wind off the high cliffs draws my breath toward the open sky.",
     ],
     bodies: [
-      "keep chronos watches from high black rock while the valley turns silver below.",
+      "chronos keep watches from high black rock while the valley turns silver below.",
       "far beneath the ridge the white silver plain stretches empty from stone to salt.",
       "the wind burned pilgrim beside the parapet tells me no farcaster signal ever arrives.",
       "she says only the low chime of the time tombs rises through freezing air at night.",
@@ -302,3 +304,5 @@ export const POOLS: TopicPool[] = [
     ],
   },
 ];
+
+export const POOLS: TopicPool[] = [...BASE_POOLS, ...EXTRA_POOLS];

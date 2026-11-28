@@ -11,6 +11,8 @@
 //  `extraLines` more voices for HEARING_SOMEONE (absorbed, never quoted)
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { EXTRA_PHRASES } from "./scenesExtra";
+
 export interface ScenePhrases {
   at: string;
   from: string;
@@ -23,7 +25,7 @@ export function pick<T>(arr: readonly T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
-export const PHRASES: Record<string, ScenePhrases> = {
+const BASE_PHRASES: Record<string, ScenePhrases> = {
   rift: {
     at: "the rift of ophiuchus",
     from: "the rift",
@@ -43,7 +45,7 @@ export const PHRASES: Record<string, ScenePhrases> = {
     from: "the cliffs",
     walk: "climb the switchbacks toward the high ledge of the pliocene cliffs",
     arrive: [
-      "at the top keep chronos sits small and lit on its narrow ledge and below the drop a silver river of cloud fills the whole valley",
+      "at the top chronos keep sits small and lit on its narrow ledge and below the drop a silver river of cloud fills the whole valley",
       "the wind finds me at the parapet and green light moves across the sky over the mountains while old timber creaks beside my hand",
       "far below a thin river of moonlight runs through the mist and the stars above the ridge burn sharp and close",
     ],
@@ -151,6 +153,8 @@ export const PHRASES: Record<string, ScenePhrases> = {
     ],
   },
 };
+
+export const PHRASES: Record<string, ScenePhrases> = { ...BASE_PHRASES, ...EXTRA_PHRASES };
 
 export const DREAM_OPENINGS: string[] = [
   "in a dream i see dark water rising across the white silver plain toward the obsidian cliffs while crystal doors open inside the rift.",

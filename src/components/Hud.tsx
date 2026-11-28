@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { PLATES, PLATE_BY_ID, STAGE } from "../art";
 import type { WorldLocation } from "../simulacron/world";
 import { cn } from "../lib/cn";
-import { IconAtlas, IconCodex, IconJournal, IconPlates, IconSound } from "./icons";
+import { IconAtlas, IconBag, IconCodex, IconExpand, IconJournal, IconPlates, IconSound } from "./icons";
 
 /* ───────────────────────────────────────────────────────────── Top bar */
 function BarButton({
@@ -41,11 +41,15 @@ export function TopBar(props: {
   platesFound: number;
   loreFound: number;
   loreTotal: number;
+  itemsFound: number;
+  immersive: boolean;
   ambientOn: boolean;
   onAtlas: () => void;
   onPlates: () => void;
   onCodex: () => void;
+  onSatchel: () => void;
   onJournal: () => void;
+  onImmersive: () => void;
   onAmbient: () => void;
   onMachine: () => void;
 }) {
@@ -69,8 +73,19 @@ export function TopBar(props: {
         <BarButton label="Codex" onClick={props.onCodex} badge={`${props.loreFound}/${props.loreTotal}`}>
           <IconCodex />
         </BarButton>
+        <BarButton label="Satchel" onClick={props.onSatchel} badge={`${props.itemsFound}`}>
+          <IconBag />
+        </BarButton>
         <BarButton label="Journal" onClick={props.onJournal}>
           <IconJournal />
+        </BarButton>
+        <BarButton
+          label={props.immersive ? "Show the page" : "Immerse"}
+          onClick={props.onImmersive}
+          active={props.immersive}
+          title="Fill the screen with the painting (F)"
+        >
+          <IconExpand on={props.immersive} />
         </BarButton>
         <BarButton
           label={props.ambientOn ? "Sound on" : "Sound off"}

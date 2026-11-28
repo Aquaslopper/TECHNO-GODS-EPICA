@@ -91,3 +91,19 @@ export const IconSleep = ({ className }: P) => (
     <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" />
   </Svg>
 );
+
+export const IconBag = ({ className }: { className?: string }) => (
+  <Svg className={className}>
+    <path d="M6 8h12l1 12H5L6 8Z" />
+    <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+  </Svg>
+);
+export const IconExpand = ({ className, on }: { className?: string; on?: boolean }) => (
+  <Svg className={className}>
+    {on ? (
+      <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+    ) : (
+      <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+    )}
+  </Svg>
+);

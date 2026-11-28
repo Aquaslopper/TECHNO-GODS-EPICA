@@ -110,7 +110,7 @@ export const VOICE_SAMPLES: string[] = [
   "brawne lamia carries the digital mind of johnny keats inside her skull while walking the stony ridge.",
   "het masteen steered the treeship yggdrasil through interstellar storm before vanishing from the deck.",
   "the consul played quiet music on swamp worlds while preparing to open the sealed tombs from within.",
-  "keep chronos watches from high obsidian ledges while the desert below turns silver under time tides.",
+  "chronos keep watches from high obsidian ledges while the desert below turns silver under time tides.",
   "when the shrike descends the air turns brittle like freezing glass and shadows stretch thin.",
   "the shrike stands three meters tall in chrome thorns with four arms and burning red eyes.",
   "no human blade scratches its metal hide and its victims hang living upon the iron tree of pain.",
@@ -119,7 +119,7 @@ export const VOICE_SAMPLES: string[] = [
   "anti entropic tides make dust rise backward off my boots when i stand near the crystal monolith.",
   "some corridors inside the sphinx narrow until my shoulders brush cold stone and then open wide.",
   "near the cave tombs limestone walls hum with faint static like an empty church after frost.",
-  "pilgrims once carved prayers beside keep chronos before the valley cleared of every living crowd.",
+  "pilgrims once carved prayers beside chronos keep before the valley cleared of every living crowd.",
 
   // ── 4. Convergence: Valerius Excavating Both Histories ──────────────────
   "i excavate the opening of the time tombs within the pliocene rift where both broken ages touch.",
@@ -137,7 +137,7 @@ export const VOICE_SAMPLES: string[] = [
   "i dig beside the sphinx threshold with bare fingers until frost bites my knuckles white.",
   "nothing inside the time tombs belongs to our past because the builders wait ahead in time.",
   "when ocean water drowned muriah the flood stopped short of the rift behind tall obsidian walls.",
-  "my pack holds three notebooks filled with charcoal rubbings from both muriah and keep chronos.",
+  "my pack holds three notebooks filled with charcoal rubbings from both muriah and chronos keep.",
   "some mornings i wake at the cliff rim and lose the names from my own notes.",
   "erasure creeps along memory whenever the sphinx pulse grows heavy against the valley wind.",
   "so i speak each find aloud into cold air to keep my steps unbroken in sequence.",
@@ -152,7 +152,7 @@ export const VOICE_SAMPLES: string[] = [
   // Going somewhere & arriving
   "i set out toward the obsidian cliffs while thin dawn breaks pale across the salt plain.",
   "i walk across the white silver plain toward khersitorn with my lamp swinging low near the crust.",
-  "i climb the narrow switchbacks below keep chronos until the valley opens beneath my boots.",
+  "i climb the narrow switchbacks below chronos keep until the valley opens beneath my boots.",
   "i follow the dry limestone wash down into the drowned basin where white pillars pierce brine.",
   "i return through the rift of ophiuchus as evening shadows climb high up the black basalt wall.",
   "i take the lower path toward guderian's gate through cold chalk and withered scrub.",
@@ -160,7 +160,7 @@ export const VOICE_SAMPLES: string[] = [
   "here inside the valley the jade tomb stands silent beside dark obsidian pillars.",
   "upon reaching guderian's gate i see pale limestone cracked around a dead alloy ring.",
   "here in khersitorn woodsmoke drifts low between stone huts and stacked salt crates.",
-  "on the cliff edge above keep chronos i see the entire white silver plain gleaming beneath pale stars.",
+  "on the cliff edge above chronos keep i see the entire white silver plain gleaming beneath pale stars.",
   "at the edge of the drowned basin shallow brine laps gently against broken white marble.",
   "inside the rift of ophiuchus black obsidian walls funnel cold wind straight across the tombs.",
   "beside the limestone cleft under the closing tau field cold mist pools around the dark cave mouth.",
@@ -206,7 +206,7 @@ export const VOICE_SAMPLES: string[] = [
   "she says the shrike stood still beside the thorn tree until three stars burned overhead.",
   "i listen to a grey torced laborer sorting shells beside the salt crates in khersitorn.",
   "she tells me the dead grey metal still feels coldest whenever the tombs glow green at night.",
-  "i speak with an old chronicler huddled inside keep chronos beside a guttering tallow candle.",
+  "i speak with an old chronicler huddled inside chronos keep beside a guttering tallow candle.",
   "he says six tombs never opened together until the ouster lights crossed the northern sky.",
 
   // ── 6. Dreams, Time Tides, Sleep & Awakening ────────────────────────────

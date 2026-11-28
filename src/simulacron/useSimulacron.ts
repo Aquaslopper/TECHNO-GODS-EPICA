@@ -5,7 +5,7 @@ import {
   type AttentionHighlight,
 } from "./tinyTransformer";
 import { DREAM_SEED } from "./corpus";
-import { acceptSentence, makeGate, topicsFor } from "./fluency";
+import { makeAccept, makeGate, topicsFor } from "./fluency";
 import { PHRASES, DREAM_OPENINGS, DO_TEMPLATES, WANT_TEMPLATES, pick } from "./scenes";
 import {
   WORLD,
@@ -41,6 +41,7 @@ export interface SimulacronState {
   streaming: boolean;
   silenced: boolean;
   passageKey: number;
+  stillKey: number;
   consoleOpen: boolean;
   ambientOn: boolean;
   fatigue: number; // Δ_VITAL_SIGNS 0..1
@@ -181,6 +182,7 @@ export function useSimulacron(): SimulacronState {
   const [streaming, setStreaming] = useState(false);
   const [silenced, setSilenced] = useState(false);
   const [passageKey, setPassageKey] = useState(0);
+  const [stillKey, setStillKey] = useState(0);
   const [consoleOpen, setConsoleOpen] = useState(false);
   const [ambientOn, setAmbientOn] = useState(false);
   const [fatigue, setFatigue] = useState(0);
@@ -265,6 +267,11 @@ export function useSimulacron(): SimulacronState {
       const isMaskOff = resonanceRef.current > 80;
       setMaskOff(isMaskOff);
 
+      // what the network may say here: this place's own pool, plus anything the
+      // examined relic or the spoken impulse pulls in
+      const isDream = opts.kind === "dream";
+      const topics = topicsFor(loc.id, isDream, opts.seedText.replace(loc.seed, ""));
+
       const result = model.generate(opts.seedText, {
         seed: seedNum,
         maxSentences: 16,
@@ -273,13 +280,10 @@ export function useSimulacron(): SimulacronState {
         contentAnchor: `${loc.seed} ${opts.seedText}`,
         opening: opts.opening,
         maskOff: isMaskOff,
-        gate: makeGate(
-          loc.id,
-          topicsFor(loc.id, opts.kind === "dream", opts.seedText.replace(loc.seed, "")),
-          opts.kind === "dream"
-        ),
-        accept: (w) => acceptSentence(w, null),
-        maxRetries: 2,
+        gate: makeGate(loc.id, topics, isDream),
+        accept: makeAccept(loc.id, topics, isDream),
+        maxRetries: isDream ? 3 : 5,
+        stopOnFail: true,
       });
 
       const { tokens, resonance: res, attention: attn } = result;
@@ -357,7 +361,7 @@ export function useSimulacron(): SimulacronState {
           streamRef.current = null;
           setStreaming(false);
         }
-      }, 36);
+      }, opts.kind === "dream" ? 95 : 36);
     },
     [computeBias]
   );
@@ -478,7 +482,8 @@ export function useSimulacron(): SimulacronState {
   const doSomething = useCallback(() => {
     const loc = byId[currentId];
     if (!loc) return;
-    const relic = loc.relics[Math.floor(Math.random() * loc.relics.length)];
+    const open = loc.relics.filter((r) => !r.secret);
+    const relic = open[Math.floor(Math.random() * open.length)];
     run(loc, (Math.random() * 0xffffffff) >>> 0, {
       seedText: `${loc.seed} ${relic?.seed ?? "kneel palm stone pick dust"}`,
       kind: "do",
@@ -490,7 +495,8 @@ export function useSimulacron(): SimulacronState {
   const wantSomething = useCallback(() => {
     const loc = byId[currentId];
     if (!loc) return;
-    const relic = loc.relics[Math.floor(Math.random() * loc.relics.length)];
+    const open = loc.relics.filter((r) => !r.secret);
+    const relic = open[Math.floor(Math.random() * open.length)];
     run(loc, (Math.random() * 0xffffffff) >>> 0, {
       seedText: `${loc.seed} ${relic?.seed ?? ""} hunger pull reach light`,
       kind: "want",
@@ -614,6 +620,7 @@ export function useSimulacron(): SimulacronState {
   const still = useCallback(() => {
     if (pendingRef.current) window.clearTimeout(pendingRef.current);
     pendingRef.current = null;
+    setStillKey((k) => k + 1);
     if (streamRef.current) window.clearInterval(streamRef.current);
     streamRef.current = null;
     setStreaming(false);
@@ -713,6 +720,7 @@ export function useSimulacron(): SimulacronState {
     streaming,
     silenced,
     passageKey,
+    stillKey,
     consoleOpen,
     ambientOn,
     fatigue,

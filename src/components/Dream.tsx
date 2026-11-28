@@ -4,6 +4,7 @@ import { PLATE_BY_ID, lastScene, type PlateId } from "../art";
 import { proseify } from "../lib/prose";
 import Particles from "./Particles";
 import { cn } from "../lib/cn";
+import { useDwell } from "../lib/useDwell";
 
 /**
  * The dream paints itself. Whichever place the words name last becomes the
@@ -11,7 +12,9 @@ import { cn } from "../lib/cn";
  */
 export default function Dream({ s, onWake }: { s: SimulacronState; onWake: () => void }) {
   const text = proseify(s.displayed);
-  const scene: PlateId = lastScene(s.displayed, 160) ?? "dream";
+  // The words may name a new place every sentence; the picture is only allowed to
+  // change after it has been looked at for a while.
+  const scene: PlateId = useDwell<PlateId>(lastScene(s.displayed, 160) ?? "dream", 7500);
 
   const keyRef = useRef(0);
   const [layers, setLayers] = useState<{ key: number; id: PlateId }[]>([{ key: 0, id: "dream" }]);
@@ -41,7 +44,7 @@ export default function Dream({ s, onWake }: { s: SimulacronState; onWake: () =>
           draggable={false}
           className={cn(
             "dream-drift absolute inset-0 h-full w-full object-cover",
-            i === layers.length - 1 && layers.length > 1 && "animate-art-in"
+            i === layers.length - 1 && layers.length > 1 && "animate-dream-in"
           )}
           style={{ filter: "saturate(1.3) brightness(0.72) contrast(1.05)" }}
         />

@@ -23,6 +23,9 @@ const CFG: Record<FX, Cfg> = {
   bubbles: { n: 40, colors: ["#d7fff6", "#ffffff", "#ffe9a8"], vx: [-0.1, 0.1], vy: [-0.5, -0.12], r: [1, 3.2], a: [0.2, 0.6], wob: 0.5, streak: 0 },
   drips: { n: 28, colors: ["#d6f3ff", "#f3fff8"], vx: [-0.02, 0.02], vy: [1.4, 2.8], r: [0.8, 1.6], a: [0.2, 0.6], wob: 0, streak: 6 },
   redsparks: { n: 55, colors: ["#ff7a66", "#ffb3a0", "#ffffff"], vx: [-0.4, 0.4], vy: [-0.5, -0.1], r: [0.6, 1.8], a: [0.25, 0.85], wob: 0.4, streak: 2 },
+  bluesparks: { n: 70, colors: ["#9fc6ff", "#e8f2ff", "#c3a8ff"], vx: [-0.5, 0.5], vy: [-0.6, -0.1], r: [0.6, 1.7], a: [0.3, 0.9], wob: 0.5, streak: 3 },
+  petals: { n: 55, colors: ["#ff6b6b", "#ffd36b", "#b58bff", "#6bd5ff"], vx: [0.2, 0.9], vy: [0.1, 0.5], r: [1.2, 2.8], a: [0.35, 0.85], wob: 0.8, streak: 0 },
+  foam: { n: 80, colors: ["#ffffff", "#d6f3ff"], vx: [-0.4, 0.4], vy: [-0.7, -0.1], r: [0.8, 2.4], a: [0.2, 0.6], wob: 0.5, streak: 0 },
   gold: { n: 80, colors: ["#ffe9a8", "#ffffff", "#bfeeff"], vx: [-0.15, 0.15], vy: [-0.7, -0.15], r: [0.8, 2.8], a: [0.25, 0.8], wob: 0.6, streak: 0 },
 };
 

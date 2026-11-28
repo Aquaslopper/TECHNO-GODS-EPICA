@@ -1,0 +1,287 @@
+// Training pools for the ten new places. Same rules as pools.ts: first person,
+// no quotes, no asterisks, no ego-cluster words, no emotion labels.
+
+import type { TopicPool } from "./pools";
+
+export const EXTRA_POOLS: TopicPool[] = [
+  {
+    topic: "treeship",
+    leads: [
+      "i walk the lantern walkway along the great branch of the treeship yggdrasill.",
+      "i stand at the rail of the treeship while the crystal sails turn toward the sun.",
+      "i lay my hand on the warm heartwood beside a small lit door.",
+      "i look down from the branches at a blue green world turning in the dark.",
+    ],
+    bodies: [
+      "the templars grow their ships from living trees and fly them between the stars on fields spun by ergs.",
+      "an erg turns the light inside the crystal canopy and the whole tree hums like a held note.",
+      "het masteen carries a sealed cube with an erg inside it and tells no one what it is for.",
+      "the treeship brought the pilgrims across the dark to hyperion and waited above the world.",
+      "john muir is the saint of the templars and the forests of the stars are his church.",
+      "from the canopy i see the ousters gather like small cold lights around the planet.",
+      "every ring in the trunk is a year the tree remembers and the trunk rises like a cathedral.",
+    ],
+    sensations: [
+      "the heartwood is warm as a living hand under my palm.",
+      "lantern light moves slowly across bark older than my family.",
+      "the walkway rail hums faintly with the pulse of the tree.",
+    ],
+    closings: [
+      "stillness holds the branches while the stars turn slowly past.",
+      "silence lies over the walkway until only the hum of the tree remains.",
+      "i stand quietly and let the great tree carry me across the dark.",
+    ],
+  },
+  {
+    topic: "farcaster",
+    leads: [
+      "i stand in the farcaster hall where tall doorways open on a dozen different skies.",
+      "i walk the polished marble past portals of white beach and cold mountain snow.",
+      "i stop before the green doorway where strange trees glow in a far dark forest.",
+      "i watch a traveler in white robes step through a door into a warm sea.",
+    ],
+    bodies: [
+      "the technocore gave humanity the farcasters and one step now crosses a whole world.",
+      "the hegemony of man joins two hundred worlds by doors that never close.",
+      "outback worlds like hyperion have no farcaster and can be reached only by long slow ships.",
+      "a wet neon street shivers inside its frame and a rain washed city waits beyond.",
+      "blue banners of the hegemony hang between the portals above the quiet travelers.",
+      "meina gladstone rules this web from tau ceti center and sends pilgrims out to the edge of it.",
+      "the farcaster hall is a place of arrival and nobody here ever stays.",
+    ],
+    sensations: [
+      "warm sea air reaches me from the doorway and then the cold of the snow replaces it.",
+      "my footsteps ring on marble that holds every color of every sky.",
+      "the light in the hall changes each time a portal opens.",
+    ],
+    closings: [
+      "silence settles over the hall once the last traveler has passed through.",
+      "stillness gathers between the doorways while the worlds wait.",
+      "i stand a moment between two skies and let both of them go quiet.",
+    ],
+  },
+  {
+    topic: "poets",
+    leads: [
+      "i walk the broken road into the city of poets beneath a red evening sky.",
+      "i stand in the empty plaza where ivy holds the stone poets in its arms.",
+      "i kneel to gather torn pages blowing across the flagstones.",
+      "i look into the dry basin of the broken fountain in the center of the court.",
+    ],
+    bodies: [
+      "sad king billy built this city for artists and called it a kingdom of verse.",
+      "martin silenus began his long poem here and swore the shrike was his muse.",
+      "the king burned the manuscript of the cantos in his rage and the shrike took him away.",
+      "ivy has climbed every statue and every column of the colonnade.",
+      "a green monolith burns on the far horizon above the ruined roofs.",
+      "the wind turns the loose pages without reading a single word.",
+      "this city holds the cantos and the cantos hold the city and both are unfinished.",
+    ],
+    sensations: [
+      "dry paper scratches softly over the stone beneath my boots.",
+      "the red light of dusk lies on the ruined arches like old wine.",
+      "ivy leaves tick against the cold statues in the wind.",
+    ],
+    closings: [
+      "silence settles over the plaza when the wind finally drops.",
+      "stillness holds the pages in the air for one long breath.",
+      "i set a torn page back on the stone and let the city be quiet.",
+    ],
+  },
+  {
+    topic: "benares",
+    leads: [
+      "i stand on the deck of the barge benares as it moves up the hoolie river at sunset.",
+      "i lean on the stern rail and watch two river mantas draw the barge through the golden water.",
+      "i warm my hands at the cabin lanterns while the evening mist rises from the paddies.",
+      "i touch the patched sail of the old barge where the wind fills it.",
+    ],
+    bodies: [
+      "the benares is an ancient river barge and the river mantas pull it up the hoolie without being asked.",
+      "the pilgrims left keats behind them in smoke and fear and turned upriver toward the tombs.",
+      "the barge carries them from the capital to the port of edge at the end of the river.",
+      "colonel kassad tells his tale of war and love on the deck as the sun goes down.",
+      "martin silenus tells the story of his poem and the shrike while the shrines slide past.",
+      "ruined stone piers and flooded fields line the banks beneath the drifting mist.",
+      "each pilgrim tells a story on the river because nobody wants to arrive carrying only silence.",
+    ],
+    sensations: [
+      "warm lantern light moves over the water beside the hull.",
+      "the old wood of the deck creaks gently under my boots.",
+      "river mist cools my face as the sun sinks into the palms.",
+    ],
+    closings: [
+      "stillness holds the river while the barge glides on.",
+      "silence settles over the deck once the last story has ended.",
+      "i watch the road of gold on the water until it fades.",
+    ],
+  },
+  {
+    topic: "grass",
+    leads: [
+      "i stand at the rail of the windwagon as it runs across the sea of grass.",
+      "i watch the long golden waves of the grass roll away toward the bridle range.",
+      "i rest a hand on the great spoked wheel humming through the stalks.",
+      "i look up at the white sails leaning against a sky full of storm light.",
+    ],
+    bodies: [
+      "the windwagon is an automated sailing vessel and no hand steers it across the plain.",
+      "the pilgrims crossed the sea of grass from the port of edge toward the mountains.",
+      "sol weintraub told the tale of his daughter on this deck while the grass bowed down around us.",
+      "het masteen vanished from his locked cabin on the second night and left only blood.",
+      "the bridle range rises blue and jagged at the far edge of the plain.",
+      "the wagon set the travelers down at pilgrims rest at the foot of the mountains.",
+      "towering clouds stand over the grass and the sun comes through them in long bright shafts.",
+    ],
+    sensations: [
+      "wind pulls at my coat and lays the grass flat in long bright waves.",
+      "the wheels hum through the stalks with a low steady note.",
+      "dry seed heads brush the hull like a quiet rain.",
+    ],
+    closings: [
+      "stillness settles over the plain as the wind drops for a moment.",
+      "silence rides the deck while the grass goes on bowing in the distance.",
+      "i stand quietly and let the wagon carry me toward the mountains.",
+    ],
+  },
+  {
+    topic: "tesla",
+    leads: [
+      "i stand at the edge of the tesla grove while blue lightning walks along the branches overhead.",
+      "i look up into a giant tree that gathers the storm out of the sky.",
+      "i watch the dark mouth of the cave tombs beyond the roots of the great trees.",
+      "i see a lone robed figure waiting at the edge of the grove in the mist.",
+    ],
+    bodies: [
+      "tesla trees gather charge from the air and spit lightning from their branches without end.",
+      "father paul dure hung himself on a tesla tree for seven years to end the cruciform in his flesh.",
+      "father hoyt touched him and the cruciform fell away and let him finally die.",
+      "the bikura worship the cross under the skin and kill anyone who does not carry it.",
+      "the cave tombs open into the labyrinths that lie beneath the planet.",
+      "hyperion has one fifth less gravity than old earth and the trees grow tall in it.",
+      "the mist on the ground glows with the light of every flash overhead.",
+    ],
+    sensations: [
+      "the air tastes of metal and every hair on my arms lifts toward the trees.",
+      "static crackles along my fingers whenever the lightning passes.",
+      "the ground hums faintly beneath my boots.",
+    ],
+    closings: [
+      "silence falls over the grove between two bolts of lightning.",
+      "stillness holds the mist while the storm gathers again overhead.",
+      "i wait quietly at the edge of the trees until the thunder fades.",
+    ],
+  },
+  {
+    topic: "muriah",
+    leads: [
+      "i walk the long white causeway into muriah under a bright summer sky.",
+      "i stand beneath banners of blue and gold hanging from the causeway.",
+      "i watch a tall knight ride past on a clawed pale mount.",
+      "i look up at the golden domes above the white towers of the capital.",
+    ],
+    bodies: [
+      "muriah is the capital of the tanu and stands on the white silver plain.",
+      "the tanu are tall and fair and wear golden torcs that wake their sleeping minds.",
+      "they ride chalikos into battle and have won the grand combat for forty years.",
+      "king thagdal rules the court and the guilds mental answer to the dean of guilds.",
+      "lady eadone sciencemaster is the eldest child of the king and keeps the five guilds in order.",
+      "the torcs are made in a factory in this city from the barium of finiah.",
+      "grey torced laborers and ramas do the heavy work in the shadow of the towers.",
+    ],
+    sensations: [
+      "warm white stone throws the sunlight back into my eyes.",
+      "banners snap softly overhead in the wind off the plain.",
+      "the great clawed feet of the mounts ring on the marble of the road.",
+    ],
+    closings: [
+      "stillness settles over the causeway when the riders have passed.",
+      "silence holds the white towers while the banners hang still.",
+      "i stand quietly in the bright light and let the city go on shining.",
+    ],
+  },
+  {
+    topic: "finiah",
+    leads: [
+      "i watch finiah burn from the river while the whole night turns orange.",
+      "i crouch in the raiding boat as it slides under the burning bridge.",
+      "i see a giant in black obsidian armor wade through the defenders on the wall.",
+      "i touch the iron shod ladders leaning against the burning wall.",
+    ],
+    bodies: [
+      "finiah stands on the east bank of the proto rhine below the black forest.",
+      "its barium mine feeds every torc in the land and it stands alone far from the other cities.",
+      "the lowlives came with the firvulag and attacked one day before the truce began.",
+      "iron wrapped in wool is the blood metal that kills tanu and firvulag alike.",
+      "richard voorhees was the first human to kill a tanu and learn that iron is poison to them.",
+      "lord velteyn led the flying hunt from this city and watched it fall from the air.",
+      "the flames lie doubled in the dark water and embers drift down on the boats.",
+    ],
+    sensations: [
+      "heat from the burning towers reaches me across the whole river.",
+      "smoke stings my eyes and ash settles on the oars.",
+      "the roar of the fire drowns every voice on the water.",
+    ],
+    closings: [
+      "silence falls over the river when the last tower collapses.",
+      "stillness comes with the grey dawn over the ashes of the wall.",
+      "i stand in the boat and let the fire burn itself out.",
+    ],
+  },
+  {
+    topic: "manycolored",
+    leads: [
+      "i stand on a high meadow in the many colored land with wildflowers in every color around my knees.",
+      "i watch a herd of mammoths cross the river below the snow peaks.",
+      "i follow a red and gold balloon drifting high above the valley.",
+      "i kneel among crimson and violet flowers on the sunlit slope.",
+    ],
+    bodies: [
+      "the tanu named this country the many colored land for the flowers that cover its hills.",
+      "this is europe six million years ago and the mediterranean lies dry and empty to the south.",
+      "elizabeth orme came hoping only to float over it in a balloon and her powers woke in the passage.",
+      "claude majewski came to see the fossil zoo alive and found it more wonderful than any bone.",
+      "bryan grenfell followed his love into exile and quotes an old poem about a lady sweet and kind.",
+      "deer step down to the river in single file and the mammoths wade in behind them.",
+      "a waterfall shines on the far cliff and the snow peaks stand clear in the morning light.",
+    ],
+    sensations: [
+      "flower scent rises warm from the slope in the morning sun.",
+      "cool river spray drifts across my face from the falls.",
+      "the grass is wet with dew and bright as colored glass.",
+    ],
+    closings: [
+      "stillness settles over the meadow while the herds drink at the river.",
+      "silence holds the valley for one long bright breath.",
+      "i lie in the flowers and let the whole land go quiet around me.",
+    ],
+  },
+  {
+    topic: "rhone",
+    leads: [
+      "i hold the rail of the bubble boat as the rhone throws us down its tilted bed.",
+      "i brace against the clear panels while the boat leaps over the white water.",
+      "i look up at the light pouring down between the limestone walls of the gorge.",
+      "i watch a waterfall pour into the gorge ahead of the boat.",
+    ],
+    bodies: [
+      "the rhone drops one meter in every five and the rocks of its bed whip the water to foam.",
+      "the tanu carry their prisoners from castle gateway down this river toward the capital.",
+      "elizabeth orme and the others rode these rapids as captives of the lords of the land.",
+      "lady epone supervised the prisoners and tested their minds on the long road south.",
+      "aiken drum watched the cliffs and the water and planned the first of his many escapes.",
+      "felice landry felt the animals of the forest turning to watch the boat go by.",
+      "spray hangs in the shafts of light and the roar of the river fills the whole gorge.",
+    ],
+    sensations: [
+      "cold spray hits my face through the gaps of the panels.",
+      "the whole boat shakes with the roar of the water under it.",
+      "white foam races past the clear hull and drums on the roof.",
+    ],
+    closings: [
+      "silence comes in the quiet pool at the foot of the rapids.",
+      "stillness holds the gorge once the last of the foam has passed.",
+      "i breathe slowly in the calm water and let the river carry me on.",
+    ],
+  },
+];

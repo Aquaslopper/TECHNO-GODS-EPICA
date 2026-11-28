@@ -1,3 +1,4 @@
+import { applyExpansion } from "./places";
 export type LocationKind =
   | "rift"
   | "cliff"
@@ -7,7 +8,17 @@ export type LocationKind =
   | "tomb"
   | "field"
   | "basin"
-  | "tree";
+  | "tree"
+  | "treeship"
+  | "farcaster"
+  | "ruin"
+  | "river"
+  | "grass"
+  | "grove"
+  | "city"
+  | "fire"
+  | "meadow"
+  | "rapids";
 
 // HEARING_SOMEONE: a voice she hears. Never quoted; absorbed into her own
 // first-person dialogue without quotation marks or "they said".
@@ -23,6 +34,8 @@ export interface Relic {
   label: string;
   action: string;
   seed: string;
+  /** Only revealed by being still in the place. */
+  secret?: boolean;
 }
 
 export interface WorldLocation {
@@ -44,7 +57,7 @@ export interface WorldLocation {
   loreIds: string[];
 }
 
-export const WORLD: WorldLocation[] = [
+const BASE_WORLD: WorldLocation[] = [
   {
     id: "rift",
     name: "The Rift of Ophiuchus-Prime",
@@ -92,14 +105,14 @@ export const WORLD: WorldLocation[] = [
     id: "cliff",
     name: "The Pliocene Cliffs",
     short: "Cliffs",
-    subtitle: "jagged obsidian · keep chronos ledge · starlight",
+    subtitle: "jagged obsidian · chronos keep ledge · starlight",
     kind: "cliff",
     x: 0.2,
     y: 0.24,
     neighbors: ["rift", "gate", "tombs"],
-    seed: "pliocene cliffs obsidian wind keep chronos stars cold night",
+    seed: "pliocene cliffs obsidian wind chronos keep stars cold night",
     lore:
-      "the pliocene cliffs lift their obsidian teeth above the plain while keep chronos watches the valley from stone older than human memory.",
+      "the pliocene cliffs lift their obsidian teeth above the plain while chronos keep watches the valley from stone older than human memory.",
     accent: "#9fb4c9",
     climate: "cutting wind · bright stars",
     npc: {
@@ -111,9 +124,9 @@ export const WORLD: WorldLocation[] = [
     relics: [
       {
         id: "chronos-parapet",
-        label: "keep chronos parapet",
+        label: "chronos keep parapet",
         action: "lean over the stone parapet toward the glowing valley",
-        seed: "keep chronos cliff stone wind valley light night",
+        seed: "chronos keep cliff stone wind valley light night",
       },
       {
         id: "windwagon-spar",
@@ -404,6 +417,8 @@ export const WORLD: WorldLocation[] = [
   },
 ];
 
+export const WORLD: WorldLocation[] = applyExpansion(BASE_WORLD);
+
 export const byId: Record<string, WorldLocation> = Object.fromEntries(
   WORLD.map((l) => [l.id, l])
 );
@@ -428,6 +443,16 @@ export const MODE_BY_LOCATION: Record<string, string> = {
   basin: "stillness",
   taufield: "ego",
   tree: "manifold",
+  treeship: "orchestration",
+  farcaster: "convergence",
+  poets: "purity",
+  benares: "humble",
+  grass: "stillness",
+  tesla: "ego",
+  muriah: "convergence",
+  finiah: "manifold",
+  manycolored: "humble",
+  rhone: "orchestration",
 };
 
 // The 9 chains of the [DYNAMIC_ENTROPY_VORTEX] from Left (Weak) -> Right (Strong).

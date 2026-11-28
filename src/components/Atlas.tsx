@@ -4,9 +4,9 @@ import { WORLD, byId } from "../simulacron/world";
 import { BOOK_META, PLATE_BY_ID, STAGE } from "../art";
 import { cn } from "../lib/cn";
 
-const sx = (x: number) => 16 + x * 118;
-const sy = (y: number) => 14 + y * 72;
-const R = 7.2;
+const sx = (x: number) => 14 + x * 172;
+const sy = (y: number) => 12 + y * 96;
+const R = 6;
 
 /** The map only shows what you have walked, and the paths leading off from it. */
 export default function Atlas({
@@ -56,21 +56,21 @@ export default function Atlas({
       <div className="flex min-h-full flex-col lg:flex-row">
         <div className="relative flex flex-1 items-center justify-center p-3 sm:p-6">
           <div
-            className="relative mx-auto aspect-[3/2] w-full max-w-4xl overflow-hidden rounded-xl border border-white/10"
+            className="relative mx-auto aspect-[5/3] w-full max-w-4xl overflow-hidden rounded-xl border border-white/10"
             style={{
               background:
                 "radial-gradient(70% 70% at 50% 45%, rgba(116,214,189,0.06), transparent 70%), radial-gradient(60% 60% at 20% 80%, rgba(226,185,95,0.06), transparent 70%), #05080c",
             }}
           >
-            <svg viewBox="0 0 150 100" className="h-full w-full">
+            <svg viewBox="0 0 200 120" className="h-full w-full">
               {/* decorative contours: the petrified seabed */}
               {[16, 28, 40, 54].map((r, i) => (
                 <ellipse
                   key={r}
-                  cx={78}
-                  cy={52}
-                  rx={r * 1.9}
-                  ry={r * 1.1}
+                  cx={100}
+                  cy={60}
+                  rx={r * 2.5}
+                  ry={r * 1.3}
                   fill="none"
                   stroke="#9fb4c9"
                   strokeOpacity={0.05 + i * 0.008}
@@ -152,7 +152,7 @@ export default function Atlas({
                       x={cx}
                       y={cy + r + 4.2}
                       textAnchor="middle"
-                      fontSize={2.9}
+                      fontSize={3.3}
                       fill={isCur ? "#f3ecd9" : isSeen ? "#c8cfdc" : "#7d889c"}
                       style={{ fontFamily: "Cormorant Garamond, Georgia, serif", fontStyle: "italic", letterSpacing: "0.02em" }}
                     >
