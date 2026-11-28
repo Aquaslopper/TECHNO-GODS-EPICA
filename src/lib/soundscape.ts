@@ -336,7 +336,9 @@ export class Soundscape {
 
     // pad: eight slightly detuned saws in four voices, softened by a drifting low-pass
     this.padLP = this.filter("lowpass", 1200, 0.4);
-    this.lfo(0.045, 320, this.padLP.frequency);
+    // Keep the pad's filter drift gentle: a wide sweep can make the chord sound
+    // like a conspicuous rising-and-falling synth instead of a steady bed.
+    this.lfo(0.025, 110, this.padLP.frequency);
     const bus = this.gain(0.1);
     for (let v = 0; v < 4; v++) {
       for (const det of [-7, 7]) {
@@ -351,7 +353,9 @@ export class Soundscape {
     }
     bus.connect(this.padLP);
     this.padLP.connect(this.lv.pad);
-    this.lfo(0.06, 0.12, this.lv.pad.gain);
+    // Do not apply an unipolar LFO directly to the layer gain. AudioParam gain
+    // cannot go below zero, so the negative half-cycle gets clipped and makes
+    // an audible, uneven volume wobble.
     this.route(this.lv.pad, 0.9, 0.55, 0);
 
     // wind: gusting brown noise through a wandering band, plus a thin whistle
