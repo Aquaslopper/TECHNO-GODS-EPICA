@@ -335,26 +335,19 @@ export class Soundscape {
 
 
     // wind: gusting brown noise through a wandering band, plus a thin whistle
-    {
-      const bp = this.filter("bandpass", 380, 0.8);
-      const gust = this.gain(0.3);
+     {
+      const bp = this.filter("bandpass", 320, 0.5);
+      const gust = this.gain(0.45);
       this.loop(this.noise("brown", 7)).connect(bp);
       bp.connect(gust);
       gust.connect(this.lv.wind);
-      this.lfo(0.06, 170, bp.frequency);
-      this.lfo(0.11, 0.38, gust.gain);
-      const hbp = this.filter("bandpass", 2400, 0.6);
-      const hg = this.gain(0.2);
+      this.lfo(0.05, 55, bp.frequency);
+      this.lfo(0.08, 0.18, gust.gain);
+      const hbp = this.filter("bandpass", 1800, 0.5);
+      const hg = this.gain(0.14);
       this.loop(this.noise("pink", 6)).connect(hbp);
       hbp.connect(hg);
       hg.connect(gust);
-      const wbp = this.filter("bandpass", 1300, 7);
-      const wg = this.gain(0.1);
-      this.loop(this.noise("pink", 5)).connect(wbp);
-      wbp.connect(wg);
-      wg.connect(this.lv.wind);
-      this.lfo(0.13, 520, wbp.frequency);
-      this.lfo(0.17, 0.08, wg.gain);
       this.route(this.lv.wind, 1, 0.2, 0);
     }
 
