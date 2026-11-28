@@ -122,8 +122,6 @@ export class Soundscape {
 
   // layer levels
   private lv!: Record<"pad" | "wind" | "water" | "rapids" | "fire" | "drip" | "electric" | "birds", GainNode>;
-  private padLP!: BiquadFilterNode;
-  private padOsc: OscillatorNode[] = [];
   private chordDeg = 0;
   private white!: AudioBuffer;
 
@@ -712,8 +710,7 @@ export class Soundscape {
     to(this.lv.drip, next.drip * 1.4);
     to(this.lv.electric, next.electric * 0.24);
     to(this.lv.birds, next.birds * 1.5);
-    this.padLP.frequency.setTargetAtTime(700 + next.bright * 1500, t, 2);
-    this.setChord(0, !immediate && !first);
+      this.chordDeg = 0;
     if (!this.nextChord) {
       this.nextChord = t + rnd(14, 20);
       this.nextMelody = t + rnd(2, 5);
@@ -726,7 +723,7 @@ export class Soundscape {
   pump(until: number) {
     const now = this.ctx.currentTime;
     const m = this.mix;
-    if (this.nextChord < now) this.nextChord = now + 1;
+    if (this.nextChord >= now) this.chordDeg = next;
     while (this.nextChord < until) {
       const next = choose([0, 0, 5, 3, 4, 2, 6]);
       if (this.nextChord >= now) this.setChord(next, true);
