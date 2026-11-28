@@ -20,6 +20,7 @@ The machine itself is still there, under the **Ω** button.
 | **Find** | Every relic gives up one thing the first time it is examined (**Satchel**, 84 items). Four sets can be completed: *The Three Torcs*, *The Six Tombs*, *The Seven Pilgrims*, *Group Green*. |
 | **Be still** | Every place hides one mark that only appears when you stop. It shows as a gold star on the painting. The rarest finds are hidden this way. |
 | **Collect** | Each place is painted once, the first time you stand in it (**Plates**, 20). Walking, examining and listening write fragments of both books into the **Codex** (104). |
+| **Read the notes** | A closed jade box beside the dream annotates whatever is in front of you: what the painting shows, who is speaking, which book an object comes from, and where the game has invented something. Click the bar to reveal the note. **N** opens the full index (361 notes), including lore that never appears in a painting and the satchel name of every found object. Nothing is collected or unlocked. |
 | **Follow the journey** | Eleven chapters (**Journal**), taken in any order. The first one still open is shown as *Now*; finishing a chapter writes a fragment of its own. |
 | **Immerse** | Fill the screen with the painting. The words float over it in a card you can hide. |
 | **Sleep** | Hands over to the dream engine; you wake where you fell asleep. |
@@ -27,7 +28,7 @@ The machine itself is still there, under the **Ω** button.
 Progress is saved in the browser.
 
 Keys: `←` `↑` `→` `↓` walk the way that arrow points · `E` examine · `R` reach · `L` listen · `W` wander · `S` be still · `Z` sleep ·
-`M` atlas · `P` plates · `K` codex · `I` satchel · `J` journal · `F` immerse · `O` under the hood · `Space` skip the typewriter
+`M` atlas · `P` plates · `K` codex · `N` field notes · `I` satchel · `J` journal · `F` immerse · `O` under the hood · `Space` skip the typewriter
 
 ## Sound
 
@@ -55,7 +56,7 @@ src/
   assets/art/*.jpg           the paintings (inlined into the single-file build)
   components/
     Threshold  Dream  Stage  Page  Narration  Hud  Particles  Modal  ItemGlyph
-    Atlas  Plates  Codex  Satchel  Journal  Machine
+    Atlas  Plates  Codex  FieldNotes  Satchel  Journal  Machine
   lib/prose.ts               display layer: capitalisation, proper nouns (never alters the engine)
   lib/useDwell.ts            minimum time between picture changes
   simulacron/
@@ -66,6 +67,7 @@ src/
     useJourney.ts            discoveries, chapters and secrets, saved in localStorage
     world.ts  places.ts      the nineteen places, their relics, voices and fragment trails
     lore.ts                  the codex (104 fragments, both books)
+    notes.ts                 field notes and the index (361 annotations)
     items.ts  chapters.ts    the satchel, its four sets, and the eleven chapters
     scenes.ts scenesExtra.ts authored openings: what I see on arrival, what I hear
     pools.ts poolsExtra.ts   the topical passage pools the network was trained on
