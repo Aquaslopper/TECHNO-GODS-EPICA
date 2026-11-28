@@ -447,20 +447,7 @@ export class Soundscape {
     return this.mix.root + octave * 12 + sc[i] + 12 * Math.floor(deg / 7);
   }
 
-  private setChord(deg: number, slow: boolean) {
-    this.chordDeg = deg;
-    const t = this.ctx.currentTime;
-    const tones = [deg, deg + 2, deg + 4, deg + 7];
-    tones.forEach((d, v) => {
-      const f = mtof(this.note(d, v === 0 ? 0 : 1));
-      for (let k = 0; k < 2; k++) {
-        const p = this.padOsc[v * 2 + k].frequency;
-        p.cancelScheduledValues(t);
-        if (slow) p.setTargetAtTime(f, t, 2.6);
-        else p.setValueAtTime(f, t);
-      }
-    });
-  }
+
 
   private env(g: GainNode, t: number, peak: number, attack: number, decay: number) {
     g.gain.cancelScheduledValues(t);
