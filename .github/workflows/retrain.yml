@@ -1,0 +1,76 @@
+name: Retrain
+
+# Drop a story into src/simulacron/styles/ and merge to main: this runs the
+# ~1-minute merge pass (warm start from the shipped weights over the full
+# corpus), commits the regenerated modelWeights.ts, then dispatches the Pages
+# deploy — a GITHUB_TOKEN push does not wake other workflows on its own.
+# Loop-safe: the auto-commit only touches modelWeights.ts, which is not in
+# the trigger paths below.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/simulacron/styles/**"
+      - "src/simulacron/pools.ts"
+      - "src/simulacron/poolsExtra.ts"
+      - "src/simulacron/corpus.ts"
+      - "src/simulacron/world.ts"
+      - "src/simulacron/styleText.ts"
+      - "src/simulacron/neural.ts"
+      - "tools/train.ts"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: retrain
+  cancel-in-progress: false # a merge pass is never killed mid-flight
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Bundle trainer
+        run: npx esbuild tools/train.ts --bundle --platform=node --format=esm --outfile=tools/train.mjs
+
+      - name: Merge (warm start, ~1 minute)
+        run: node tools/train.mjs
+        env:
+          MODE: merge
+
+      - name: Commit new weights
+        id: weights
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/simulacron/modelWeights.ts
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Weights unchanged — nothing to commit."
+          else
+            git commit -m "chore: merge new styles into model weights"
+            git pull --rebase origin main
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Trigger Pages deploy
+        if: steps.weights.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run deploy.yml

@@ -15,7 +15,9 @@ import {
   NeuralTransformer,
   tokenize,
   type ModelConfig,
+  type TrainedModel,
 } from "../src/simulacron/neural";
+import { MODEL_CONFIG, MODEL_VOCAB, MODEL_B64 } from "../src/simulacron/modelWeights";
 import { VOICE_SAMPLES, DREAM_SEED } from "../src/simulacron/corpus";
 import { WORLD } from "../src/simulacron/world";
 import { POOLS } from "../src/simulacron/pools";
@@ -83,35 +85,77 @@ function buildTrainingLines(): string[] {
 
 const lines = buildTrainingLines();
 const tokCount = lines.reduce((n, l) => n + tokenize(l).length, 0);
-const steps = Number(process.env.STEPS ?? 1600);
-const d = Number(process.env.DIM ?? 56);
-const d2 = Number(process.env.FF ?? 112);
-const ctx = Number(process.env.CTX ?? 24);
-const nLayers = Number(process.env.LAYERS ?? 2);
-const nHeads = Number(process.env.HEADS ?? 4);
-const batch = Number(process.env.BATCH ?? 6);
-const lr = Number(process.env.LR ?? 0.004);
-const vocabLimit = Number(process.env.VOCAB ?? 950);
-
-console.log(
-  `Training 2-layer 4-head GPT on ${lines.length} passages (~${tokCount} tokens) | steps=${steps} d=${d} ff=${d2} ctx=${ctx} batch=${batch}`
-);
-
-const base: Omit<ModelConfig, "vocab"> = { d, d2, ctx, nLayers, nHeads };
+const merge = process.env.MODE === "merge";
 const t0 = Date.now();
-const trained = train(lines, base, {
-  steps,
-  batch,
-  lr,
-  weightDecay: 0.03,
-  dropout: 0.1,
-  seed: 910421,
-  vocabLimit,
-  onLog: (step, loss, val, curLr) =>
-    console.log(
-      `step=${step} train=${loss.toFixed(3)} val=${val.toFixed(3)} lr=${curLr.toFixed(5)} (${((Date.now() - t0) / 1000).toFixed(1)}s)`
-    ),
-});
+
+const onLog = (step: number, loss: number, val: number, curLr: number) =>
+  console.log(
+    `step=${step} train=${loss.toFixed(3)} val=${val.toFixed(3)} lr=${curLr.toFixed(5)} (${((Date.now() - t0) / 1000).toFixed(1)}s)`
+  );
+
+let trained: TrainedModel;
+if (merge) {
+  // ── MERGE: warm start from the shipped weights — the ~1-minute pass. ──
+  // The full corpus (pools + stories) is mixed in so the merge consolidates
+  // instead of pulling the model toward only the newest text. The vocabulary
+  // is locked to the shipped one; words it has never met are picked up by a
+  // full retrain, never faked here.
+  const b = Buffer.from(MODEL_B64, "base64");
+  const oldFlat = new Float32Array(b.length / 4);
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  for (let i = 0; i < oldFlat.length; i++) oldFlat[i] = dv.getFloat32(i * 4, true);
+  const mergeSteps = Number(process.env.MERGE_STEPS ?? 500);
+  console.log(
+    `MERGE: warm start from modelWeights (${MODEL_CONFIG.vocab} vocab) on ${lines.length} passages (~${tokCount} tokens) | steps=${mergeSteps}`
+  );
+  trained = train(
+    lines,
+    {
+      d: MODEL_CONFIG.d,
+      d2: MODEL_CONFIG.d2,
+      ctx: MODEL_CONFIG.ctx,
+      nLayers: MODEL_CONFIG.nLayers,
+      nHeads: MODEL_CONFIG.nHeads,
+    },
+    {
+      steps: mergeSteps,
+      batch: 6,
+      lr: 0.002,
+      weightDecay: 0.03,
+      dropout: 0.1,
+      seed: 910421,
+      fixedVocab: MODEL_VOCAB,
+      initFrom: oldFlat,
+      onLog,
+    }
+  );
+} else {
+  const steps = Number(process.env.STEPS ?? 1600);
+  const d = Number(process.env.DIM ?? 56);
+  const d2 = Number(process.env.FF ?? 112);
+  const ctx = Number(process.env.CTX ?? 24);
+  const nLayers = Number(process.env.LAYERS ?? 2);
+  const nHeads = Number(process.env.HEADS ?? 4);
+  const batch = Number(process.env.BATCH ?? 6);
+  const lr = Number(process.env.LR ?? 0.004);
+  const vocabLimit = Number(process.env.VOCAB ?? 950);
+
+  console.log(
+    `Training 2-layer 4-head GPT on ${lines.length} passages (~${tokCount} tokens) | steps=${steps} d=${d} ff=${d2} ctx=${ctx} batch=${batch}`
+  );
+
+  const base: Omit<ModelConfig, "vocab"> = { d, d2, ctx, nLayers, nHeads };
+  trained = train(lines, base, {
+    steps,
+    batch,
+    lr,
+    weightDecay: 0.03,
+    dropout: 0.1,
+    seed: 910421,
+    vocabLimit,
+    onLog,
+  });
+}
 console.log("Final stats:", trained.stats);
 
 const model = new NeuralTransformer(trained.config, trained.vocab, trained.weights);
