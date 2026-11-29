@@ -17,6 +17,21 @@ import { WORLD } from "./world";
 import { PHRASES, DREAM_OPENINGS } from "./scenes";
 import { POOLS } from "./pools";
 
+// ── The sensory bleed: every story dropped into styles/ joins the body layer.
+// Hands, breath, eyes and skin are not scoped to a location, so these lines
+// live in the shared sets (base / all / allNext) — never in a topic pool.
+// Resolved at build time by Vite; any other bundler simply runs without it.
+const styleTexts: string[] =
+  typeof import.meta.glob === "function"
+    ? Object.values(
+        import.meta.glob("./styles/*.md", {
+          eager: true,
+          query: "?raw",
+          import: "default",
+        }) as Record<string, string>
+      )
+    : [];
+
 const END = new Set([".", "!", "?"]);
 
 function sentenceTokens(text: string): string[][] {
@@ -55,6 +70,7 @@ for (const p of Object.values(PHRASES)) {
   p.extraLines.forEach((l) => addTo(base, l));
 }
 DREAM_OPENINGS.forEach((l) => addTo(base, l));
+styleTexts.forEach((t) => addTo(base, t));
 
 const poolSets: Record<string, Set<string>> = {};
 const all = new Set(base);
@@ -201,6 +217,7 @@ const allLines: string[] = [
   ...WORLD.flatMap((l) => [l.lore, l.npc.line]),
   ...Object.values(PHRASES).flatMap((p) => [...p.arrive, ...p.extraLines]),
   ...DREAM_OPENINGS,
+  ...styleTexts, // the body travels: shared fallback, never a place's own
   ...POOLS.flatMap((p) => [...p.leads, ...p.bodies, ...p.sensations, ...p.closings]),
 ];
 const allNext = buildNext(allLines);
