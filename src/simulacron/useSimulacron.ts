@@ -3,9 +3,11 @@ import {
   TinyTransformer,
   tokenize,
   type AttentionHighlight,
+  type GenerateResult,
 } from "./tinyTransformer";
 import { DREAM_SEED } from "./corpus";
-import { makeAccept, makeGate, topicsFor } from "./fluency";
+import { makeAccept, makeGate, topicsFor, scorePassage } from "./fluency";
+import { sensoryScore, targetProfile } from "./senses";
 import { SentenceMemory, pickLength } from "./passage";
 import { STAGE } from "../art";
 import { DREAM_MIX, Soundscape, mixFor, type Cue } from "../lib/soundscape";
@@ -299,7 +301,7 @@ export function useSimulacron(): SimulacronState {
       const said = saidRef.current;
       const onTopic = makeAccept(loc.id, topics, isDream);
 
-      const result = model.generate(opts.seedText, {
+      const genOpts = {
         seed: seedNum,
         maxSentences: 16,
         targetSentences: length,
@@ -309,10 +311,36 @@ export function useSimulacron(): SimulacronState {
         opening: opts.opening,
         maskOff: isMaskOff,
         gate: makeGate(loc.id, topics, isDream),
-        accept: (words) => onTopic(words) && !said.repeats(words),
+        accept: (words: string[]) => onTopic(words) && !said.repeats(words),
         maxRetries: isDream ? 4 : 8,
         stopOnFail: true,
-      });
+      };
+
+      // THE CHOOSER — the third layer at work: three dreams are written,
+      // none edited, and the one that reads best (fluency) while wearing the
+      // senses the Affective Harmonic Matrix asks for (sensory score) is kept.
+      const target = targetProfile(
+        compassRef.current.x,
+        compassRef.current.y,
+        fatigueRef.current
+      );
+      let result: GenerateResult | null = null;
+      let bestScore = -Infinity;
+      for (let c = 0; c < 3; c++) {
+        const cand = model.generate(opts.seedText, {
+          ...genOpts,
+          seed: seedNum + c * 7919,
+        });
+        if (!cand.tokens.length) continue;
+        const flu = Math.min(1, Math.max(0, scorePassage(cand.tokens, topics)));
+        const sen = sensoryScore(cand.tokens.join(" "), target);
+        const s = 0.6 * flu + 0.4 * sen;
+        if (s > bestScore) {
+          bestScore = s;
+          result = cand;
+        }
+      }
+      if (!result) result = model.generate(opts.seedText, genOpts);
 
       const { tokens, resonance: res, attention: attn } = result;
       resonanceRef.current = res;

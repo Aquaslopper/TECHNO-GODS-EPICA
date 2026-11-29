@@ -7,7 +7,9 @@
 // network itself is trained on rich, topically coherent passages fusing
 // Julian May's The Many-Colored Land, Dan Simmons's Hyperion, and Valerius.
 
-import { writeFileSync } from "node:fs";
+import { writeFileSync, readdirSync, readFileSync, existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import {
   train,
   NeuralTransformer,
@@ -17,6 +19,21 @@ import {
 import { VOICE_SAMPLES, DREAM_SEED } from "../src/simulacron/corpus";
 import { WORLD } from "../src/simulacron/world";
 import { POOLS } from "../src/simulacron/pools";
+import { styleParagraphs } from "../src/simulacron/styleText";
+
+// ── The style pool: every .md in src/simulacron/styles/, read as plain prose.
+// No weight, no multiplier — what sits in the folder is what the model meets.
+// (Path is anchored to this file, so the trainer runs from anywhere.)
+function loadStyleLines(): string[] {
+  const dir = fileURLToPath(new URL("../src/simulacron/styles", import.meta.url));
+  if (!existsSync(dir)) return [];
+  const out: string[] = [];
+  for (const f of readdirSync(dir).sort()) {
+    if (!f.endsWith(".md")) continue;
+    out.push(...styleParagraphs(readFileSync(join(dir, f), "utf8")));
+  }
+  return out;
+}
 
 // ── Coherent two-book + simulacron passage generator for training scale ──
 // Every clause obeys PHENOMENOLOGICAL_PURITY (first person, no quotes,
@@ -26,6 +43,7 @@ function buildTrainingLines(): string[] {
     ...VOICE_SAMPLES,
     ...WORLD.map((l) => l.lore),
     ...WORLD.map((l) => l.npc.line),
+    ...loadStyleLines(),
   ];
 
   // Expand topically coherent multi-sentence blocks from the domain pools

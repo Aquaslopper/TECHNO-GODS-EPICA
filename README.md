@@ -100,6 +100,17 @@ STEPS=3600 DIM=64 FF=128 BATCH=6 VOCAB=2400 node tools/train.mjs
 
 which rewrites `src/simulacron/modelWeights.ts` (about ten minutes).
 
+### The style pool
+
+`src/simulacron/styles/*.md` holds real runs of the Simulacron prompt through a frontier
+model — plain prose, one file per run (`story_1.md`, `story_2.md`, …; drop a file in, nothing
+to edit). The trainer reads them as ordinary training text, and the site loads them into the
+shared phrase layer: the body travels, so a style sentence belongs to no place. Alongside
+them, `src/simulacron/senses.ts` maps words to six sense channels (touch, sight, sound,
+smell, taste, breath) — a word points, the sentence wears the mood — and the chooser keeps
+the passage whose senses match the Affective Harmonic Matrix the engine is drifting through.
+To add a run: drop the file in, retrain, rebuild.
+
 ## Develop
 
 ```
