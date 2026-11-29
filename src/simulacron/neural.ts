@@ -701,6 +701,10 @@ export function train(
     dropout?: number;
     seed?: number;
     vocabLimit?: number;
+    /** Keep this vocabulary exactly (used with initFrom for warm starts). */
+    fixedVocab?: string[];
+    /** Packed weights to continue training from instead of a fresh init. */
+    initFrom?: Float32Array;
     onLog?: (step: number, loss: number, valLoss: number, lr: number) => void;
   } = {}
 ): TrainedModel {
@@ -720,11 +724,18 @@ export function train(
     return toks;
   });
 
-  const specials = ["<pad>", "<bos>", "<eos>"];
-  const sorted = Object.keys(freq)
-    .sort((a, b) => freq[b] - freq[a])
-    .slice(0, vocabLimit - specials.length);
-  const vocab = [...specials, ...sorted];
+  // fixedVocab (merge/warm-start): keep the shipped vocabulary exactly, so
+  // every weight lands in the same place as the model we start from.
+  let vocab: string[];
+  if (opts.fixedVocab) {
+    vocab = opts.fixedVocab;
+  } else {
+    const specials = ["<pad>", "<bos>", "<eos>"];
+    const sorted = Object.keys(freq)
+      .sort((a, b) => freq[b] - freq[a])
+      .slice(0, vocabLimit - specials.length);
+    vocab = [...specials, ...sorted];
+  }
   const word2idx: Record<string, number> = {};
   vocab.forEach((w, i) => (word2idx[w] = i));
 
@@ -740,7 +751,13 @@ export function train(
   for (let i = 0; i < docs.length; i += chunk) {
     const seq: number[] = [bosId];
     for (const doc of docs.slice(i, i + chunk)) {
-      for (const t of doc) seq.push(word2idx[t] ?? padId);
+      for (const t of doc) {
+        const idx = word2idx[t];
+        if (idx !== undefined) seq.push(idx);
+        // Fixed vocab (merge): a word the shipped model doesn't know is
+        // skipped — never taught as pad noise.
+        else if (!opts.fixedVocab) seq.push(padId);
+      }
       if (doc[doc.length - 1] !== "." && periodId !== undefined) seq.push(periodId);
     }
     seq.push(eosId);
@@ -775,7 +792,15 @@ export function train(
   const valWin = makeWindows(valStream, Math.max(1, Math.floor(C / 2)));
 
   const cfg: ModelConfig = { ...cfgBase, vocab: vocab.length };
-  const p = initParams(cfg, opts.seed ?? 424242);
+  // Warm start (merge): unpack the shipped weights instead of initializing.
+  if (opts.initFrom && opts.initFrom.length !== countParams(cfg)) {
+    throw new Error(
+      `initFrom has ${opts.initFrom.length} floats but the config needs ${countParams(cfg)}`
+    );
+  }
+  const p = opts.initFrom
+    ? unpackParams(cfg, opts.initFrom)
+    : initParams(cfg, opts.seed ?? 424242);
   const pArrs = flatArrays(p);
   const mArrs = zeroGrads(cfg);
   const vArrs = zeroGrads(cfg);

@@ -109,7 +109,13 @@ shared phrase layer: the body travels, so a style sentence belongs to no place. 
 them, `src/simulacron/senses.ts` maps words to six sense channels (touch, sight, sound,
 smell, taste, breath) — a word points, the sentence wears the mood — and the chooser keeps
 the passage whose senses match the Affective Harmonic Matrix the engine is drifting through.
-To add a run: drop the file in, retrain, rebuild.
+
+**To add a run: drop the file in and merge to `main` — no commands to run.** The
+**Retrain** workflow (`.github/workflows/retrain.yml`) performs a ~1-minute merge pass
+(`MODE=merge`: warm start from the shipped weights over the full corpus, vocabulary
+locked), commits the regenerated `modelWeights.ts`, and dispatches the Pages deploy.
+A full from-scratch retrain — the command above — is only needed when brand-new words
+must enter the vocabulary.
 
 ## Develop
 
